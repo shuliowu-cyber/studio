@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-community",
+      "description": "A diverse group of people in a community setting, smiling and interacting.",
+      "imageUrl": "https://images.unsplash.com/photo-1658734029438-d97357737bf9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxkaXZlcnNlJTIwY29tbXVuaXR5fGVufDB8fHx8MTc3MDc5OTU3N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "diverse community"
+    }
+  ]
 }
