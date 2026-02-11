@@ -12,11 +12,16 @@ import { Badge } from "@/components/ui/badge";
 import { adminRecords as initialRecords } from "@/lib/data";
 import { ArrowUpDown, Search, Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PickupCalendar } from "./pickup-calendar";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { AvailabilityManager } from "./availability-manager";
+import dynamic from "next/dynamic";
+
+const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
+    ssr: false,
+    loading: () => <p>Loading calendar...</p>,
+});
 
 type Record = {
     id: number;
