@@ -20,7 +20,7 @@ export default function Home() {
     <div className="flex flex-col">
       {showHero && (
         <>
-          <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
+          <section className="w-full py-16 md:py-24 lg:py-32 xl:py-48 bg-white text-foreground" id="home">
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-4">
