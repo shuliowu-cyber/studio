@@ -236,12 +236,12 @@ export function AdminDashboard() {
                                             </div>
                                             <div className="flex flex-col">
                                                 <Label className="mb-2">Team Calendar</Label>
-                                                <div className="flex-grow rounded-md border overflow-hidden">
+                                                <div className="rounded-md border overflow-hidden">
                                                     <iframe
                                                         src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FManila&bgcolor=%23ffffff&src=ZW4ucGhpbGlwcGluZXMjaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%2309d67a"
                                                         style={{ border: 0 }}
                                                         width="100%"
-                                                        height="100%"
+                                                        height="450"
                                                     ></iframe>
                                                 </div>
                                             </div>
@@ -267,3 +267,5 @@ export function AdminDashboard() {
         </div>
     );
 }
+
+    
