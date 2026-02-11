@@ -3,17 +3,22 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat, CalendarCheck, ShieldCheck } from "lucide-react";
+import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
   const [showHero, setShowHero] = useState(true);
   const [showSections, setShowSections] = useState(false);
   const officesRef = useRef<HTMLElement>(null);
+  const aboutRef = useRef<HTMLElement>(null);
 
   const handleGetStartedClick = () => {
     setShowHero(false);
     setShowSections(true);
+    // Scroll to the offices section after a short delay to allow it to render
+    setTimeout(() => {
+      officesRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
   return (
@@ -39,7 +44,7 @@ export default function Home() {
               </div>
             </div>
           </section>
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about">
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about" ref={aboutRef}>
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-6">
@@ -162,66 +167,6 @@ export default function Home() {
                       <h4 className="font-semibold">Office Hours</h4>
                       <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </section>
-          
-          {/* Services Section */}
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-white" id="services">
-            <div className="container mx-auto px-4 md:px-6">
-              <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                <div className="space-y-2">
-                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Our Services</h2>
-                  <p className="mx-auto max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Choose your service path for a more organized experience
-                  </p>
-                </div>
-              </div>
-              <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-none lg:grid-cols-3 lg:gap-8">
-                <Card className="text-center flex flex-col items-center shadow-xl hover:-translate-y-2 transition-transform duration-300">
-                  <CardHeader>
-                    <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
-                      <CalendarCheck className="h-8 w-8" />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow items-center">
-                    <h3 className="text-xl font-bold mb-2">Appointment Booking</h3>
-                    <p className="text-muted-foreground flex-grow">Schedule your government service appointments with ease. Choose from available time slots that work for you.</p>
-                    <Button asChild className="mt-4" id="appointment-service-btn">
-                      <Link href="/schedule">Book Appointment</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                <Card className="text-center flex flex-col items-center shadow-xl hover:-translate-y-2 transition-transform duration-300">
-                  <CardHeader>
-                    <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
-                      <FileText className="h-8 w-8" />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow items-center">
-                    <h3 className="text-xl font-bold mb-2">Document Tracking</h3>
-                    <p className="text-muted-foreground flex-grow">Track your document processing in real-time. Receive updates at every stage of your application.</p>
-                    <Button asChild className="mt-4" id="document-service-btn">
-                      <Link href="/tracker">Track Document</Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-                
-                <Card className="text-center flex flex-col items-center shadow-xl hover:-translate-y-2 transition-transform duration-300">
-                  <CardHeader>
-                    <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
-                      <ShieldCheck className="h-8 w-8" />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow items-center">
-                    <h3 className="text-xl font-bold mb-2">Secure Registration</h3>
-                    <p className="text-muted-foreground flex-grow">Register securely with identity verification to protect against fraud and ensure your information is safe.</p>
-                    <Button asChild className="mt-4" id="registration-service-btn">
-                      <Link href="/schedule">Register Now</Link>
-                    </Button>
                   </CardContent>
                 </Card>
               </div>
