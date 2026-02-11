@@ -1,63 +1,34 @@
 
 "use client";
 
-import { useState } from "react";
-import { format, addMonths, subMonths, isValid } from 'date-fns';
-import { DayProps } from "react-day-picker";
-
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+import { Card } from "@/components/ui/card";
 import { pickupEvents as allEvents } from '@/lib/data';
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
 
-const eventsByDate = allEvents.reduce((acc, event) => {
-    const date = event.date;
-    if (!acc[date]) {
-        acc[date] = [];
-    }
-    acc[date].push(event);
-    return acc;
-}, {} as Record<string, typeof allEvents>);
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction';
+import { EventContentArg } from "@fullcalendar/core";
 
-function CustomDay({ date, displayMonth }: DayProps) {
-    if (!isValid(date)) {
-        return <></>;
-    }
-    const formattedDate = format(date, 'yyyy-MM-dd');
-    const dayEvents = eventsByDate[formattedDate] || [];
-    const isCurrentMonth = date.getMonth() === displayMonth.getMonth();
+const calendarEvents = allEvents.map(event => ({
+    title: event.text,
+    start: event.date,
+    allDay: true,
+    backgroundColor: event.status === 'pending' ? 'hsl(var(--destructive))' : '#16a34a',
+    borderColor: event.status === 'pending' ? 'hsl(var(--destructive))' : '#16a34a',
+}));
 
-    return (
-        <div className={cn("h-full relative p-1 text-left", { "text-muted-foreground opacity-50": !isCurrentMonth })}>
-            <div className="flex justify-end">
-                 <span className={cn("w-6 h-6 flex items-center justify-center rounded-full")}>{format(date, 'd')}</span>
-            </div>
-            <div className="space-y-0.5 overflow-hidden mt-1">
-                {dayEvents.slice(0, 3).map((event, index) => (
-                    <div key={index} className={cn(
-                        "text-white text-[10px] leading-tight rounded-sm px-1 py-0.5 truncate",
-                        {
-                            'bg-red-500': event.status === 'pending',
-                            'bg-green-600': event.status === 'ready'
-                        }
-                    )}>
-                        {event.text}
-                    </div>
-                ))}
-                {dayEvents.length > 3 && (
-                    <div className="text-[10px] text-muted-foreground mt-0.5">
-                        + {dayEvents.length - 3} more
-                    </div>
-                )}
-            </div>
-        </div>
-    );
+function renderEventContent(eventInfo: EventContentArg) {
+  return (
+    <div className="truncate px-1 py-0.5 text-white text-[10px] leading-tight rounded-sm w-full">
+      {eventInfo.event.title}
+    </div>
+  )
 }
 
 export function PickupCalendar() {
-    const [month, setMonth] = useState(new Date('2026-02-01'));
-
     return (
         <div>
             <div className="flex items-center justify-between mb-4">
@@ -65,41 +36,26 @@ export function PickupCalendar() {
                  <Button><Plus className="mr-2 h-4 w-4"/>Manually Add Pickup Event</Button>
             </div>
             
-            <div className="border rounded-lg p-4">
-                <div className="flex items-center mb-4">
-                    <div className="flex items-center gap-2">
-                         <Button variant="outline" size="icon" onClick={() => setMonth(subMonths(month, 1))}><ChevronLeft/></Button>
-                         <Button variant="outline" size="icon" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight/></Button>
-                         <Button variant="outline" onClick={() => setMonth(new Date())}>today</Button>
-                    </div>
-                    <h3 className="text-xl font-semibold mx-auto">{isValid(month) ? format(month, 'MMMM yyyy') : ''}</h3>
-                    <div className="flex items-center">
-                        <Button variant="default" size="sm" className="rounded-r-none">month</Button>
-                        <Button variant="outline" size="sm" className="rounded-l-none border-l-0">week</Button>
-                    </div>
-                </div>
-
-                <Calendar
-                    month={month}
-                    onMonthChange={setMonth}
-                    showOutsideDays
-                    className="p-0 [&_table]:w-full [&_table]:border-collapse"
-                    classNames={{
-                        head_cell: "w-[14.28%] text-sm font-normal text-muted-foreground border p-2",
-                        cell: "h-32 align-top p-0 border",
-                        day: 'h-full w-full',
-                        day_selected: "",
-                        day_today: "",
-                        day_outside: " ",
-                        day_disabled: "text-muted-foreground opacity-50",
-                        caption_label: "hidden",
-                        nav_button: "hidden",
+            <Card className="p-4 [&_.fc]:text-sm">
+                <FullCalendar
+                    plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                    headerToolbar={{
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek'
                     }}
-                    components={{
-                        Day: CustomDay,
-                     }}
+                    initialView="dayGridMonth"
+                    initialDate="2026-02-01"
+                    events={calendarEvents}
+                    editable={true}
+                    selectable={true}
+                    selectMirror={true}
+                    dayMaxEvents={true}
+                    weekends={true}
+                    eventContent={renderEventContent}
+                    height="auto"
                 />
-            </div>
+            </Card>
         </div>
     );
 }
