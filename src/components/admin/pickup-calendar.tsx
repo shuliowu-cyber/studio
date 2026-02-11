@@ -22,7 +22,7 @@ const calendarEvents = allEvents.map(event => ({
 
 function renderEventContent(eventInfo: EventContentArg) {
   return (
-    <div className="truncate px-1 py-0.5 text-white text-[10px] leading-tight rounded-sm w-full">
+    <div className="truncate px-1 py-px text-white text-[10px] leading-tight rounded w-full">
       {eventInfo.event.title}
     </div>
   )
