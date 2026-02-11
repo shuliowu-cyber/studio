@@ -15,9 +15,7 @@ export default function Footer() {
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
             <Link href="/" className="flex items-center space-x-3">
-                <div className="p-2 rounded-full bg-primary" style={{ filter: "drop-shadow(0 0 6px hsl(var(--primary)))" }}>
-                    <HeartHandshake className="h-6 w-6 text-gray-900" />
-                </div>
+                <HeartHandshake className="h-8 w-8 text-primary" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
                 <span className="font-bold text-xl text-white">
                   LINGAP
                 </span>
