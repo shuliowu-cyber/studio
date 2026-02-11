@@ -1,150 +1,153 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat } from "lucide-react";
-import { useRef, useState } from "react";
+import Link from "next/link";
 
 export default function Home() {
-  const [showSections, setShowSections] = useState(false);
-  const sectionsRef = useRef<HTMLDivElement>(null);
-
-  const handleGetStartedClick = () => {
-    setShowSections(true);
-    setTimeout(() => {
-      sectionsRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
-  };
 
   return (
     <div className="flex flex-col">
-      
-        {!showSections && (
-          <section className="w-full py-16 md:py-24 lg:py-32 xl:py-48 bg-white text-foreground" id="home">
-            <div className="container mx-auto px-4 md:px-6">
-              <div className="flex flex-col items-center justify-center space-y-4 text-center">
-                <div className="space-y-4">
-                  <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                    SA MAHABANG PILA, LINGAP ANG PAG-ASA!
-                  </h2>
-                  <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                    Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
-                    Get started
-                  </Button>
-                </div>
-              </div>
+      <section className="w-full py-20 md:py-28 lg:py-32 xl:py-40 bg-white text-foreground" id="home">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="flex flex-col items-center justify-center space-y-4 text-center">
+            <div className="space-y-4">
+              <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+                SA MAHABANG PILA, LINGAP ANG PAG-ASA!
+              </h2>
+              <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
+              </p>
             </div>
-          </section>
-        )}
-      
-      {showSections && (
-        <div ref={sectionsRef}>
-          {/* Offices Section */}
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices">
-            <div className="container mx-auto px-4 md:px-6">
-              <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                <div className="space-y-2">
-                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Government Offices & Agencies</h2>
-                  <p className="mx-auto max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                    Connect with the right government offices for your needs
-                  </p>
-                </div>
-              </div>
-              <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-none lg:grid-cols-3 lg:gap-8">
-                
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <Landmark className="h-8 w-8 text-primary" />
-                    <CardTitle>Mayor's Office</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">Office of the Municipal Mayor for executive concerns and municipal governance.</p>
-                    <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <FileText className="h-8 w-8 text-primary" />
-                    <CardTitle>Municipal Civil Registrar Office</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">For birth, marriage, and death certificate applications and registrations.</p>
-                     <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <HandCoins className="h-8 w-8 text-primary" />
-                    <CardTitle>Municipal Social Welfare & Development</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">Social services, financial assistance, and community development programs.</p>
-                     <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <Stethoscope className="h-8 w-8 text-primary" />
-                    <CardTitle>Municipal Health Office</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">Health services, medical consultations, and public health programs.</p>
-                     <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                      <p className="text-sm text-muted-foreground">Emergency: 24/7</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <Gavel className="h-8 w-8 text-primary" />
-                    <CardTitle>Municipal Planning & Development</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">Zoning, land use planning, and development permits and clearances.</p>
-                     <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
-                  <CardHeader className="flex flex-row items-center gap-4">
-                    <HardHat className="h-8 w-8 text-primary" />
-                    <CardTitle>Engineering Office</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow">
-                    <p className="text-muted-foreground flex-grow">Infrastructure projects, building permits, and engineering services.</p>
-                     <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
-                      <h4 className="font-semibold">Office Hours</h4>
-                      <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+            <div className="flex flex-col gap-2 min-[400px]:flex-row">
+              <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
+                <Link href="/schedule">Get started</Link>
+              </Button>
             </div>
-          </section>
+          </div>
         </div>
-      )}
+      </section>
+
+      <section className="w-full py-16 md:py-24 bg-background" id="about">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+            <div className="space-y-4 text-center lg:text-left">
+              <div className="inline-block rounded-lg bg-secondary px-3 py-1 text-sm font-medium">About LINGAP</div>
+                <div className="space-y-2">
+                    <div className="w-24 h-1.5 bg-primary rounded-full" />
+                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Your Bridge to Better Public Service</h2>
+                </div>
+              <p className="max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mx-auto lg:mx-0">
+                LINGAP (which means "to care for" in Filipino) is a digital platform designed to bridge the gap between the citizens of Bulan and their local government. We believe that accessing public services should be simple, transparent, and respectful of your time.
+              </p>
+              <p className="max-w-[600px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mx-auto lg:mx-0">
+                Our mission is to empower every Bulaneño by providing a one-stop shop for essential services. From booking appointments for financial assistance to tracking the status of your important documents, LINGAP is here to make your life easier. We are committed to serving you with the care and efficiency you deserve.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Offices Section */}
+      <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Government Offices & Agencies</h2>
+              <p className="mx-auto max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                Connect with the right government offices for your needs
+              </p>
+            </div>
+          </div>
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-none lg:grid-cols-3 lg:gap-8">
+            
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Landmark className="h-8 w-8 text-primary" />
+                <CardTitle>Mayor's Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Office of the Municipal Mayor for executive concerns and municipal governance.</p>
+                <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <FileText className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Civil Registrar Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">For birth, marriage, and death certificate applications and registrations.</p>
+                 <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <HandCoins className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Social Welfare & Development</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Social services, financial assistance, and community development programs.</p>
+                 <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Stethoscope className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Health Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Health services, medical consultations, and public health programs.</p>
+                 <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                  <p className="text-sm text-muted-foreground">Emergency: 24/7</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Gavel className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Planning & Development</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Zoning, land use planning, and development permits and clearances.</p>
+                 <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col transition-all duration-300 hover:-translate-y-1 shadow-lg">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <HardHat className="h-8 w-8 text-primary" />
+                <CardTitle>Engineering Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Infrastructure projects, building permits, and engineering services.</p>
+                 <div className="mt-4 border-t pt-4 bg-muted/50 p-3 rounded-lg">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
     </div>
   );
 }
