@@ -6,7 +6,7 @@ import Header from '@/components/header';
 import Footer from '@/components/footer';
 
 export const metadata: Metadata = {
-  title: 'LINGAP Connect',
+  title: 'LINGAP',
   description: 'Streamlining public service for you.',
 };
 

@@ -5,7 +5,7 @@ export default function Footer() {
     <footer className="w-full border-t bg-background">
       <div className="container flex flex-col items-center justify-center gap-2 py-4 md:flex-row md:justify-between">
         <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} LINGAP Connect. All rights reserved.
+          © {new Date().getFullYear()} LINGAP. All rights reserved.
         </p>
         <Link
           href="/admin-login"

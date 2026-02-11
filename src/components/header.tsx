@@ -10,7 +10,7 @@ export default function Header() {
         <Link href="/" className="mr-6 flex items-center space-x-2">
           <Mountain className="h-6 w-6" />
           <span className="font-bold sm:inline-block">
-            LINGAP Connect
+            LINGAP
           </span>
         </Link>
         
@@ -31,7 +31,7 @@ export default function Header() {
                   className="flex items-center gap-2 text-lg font-semibold"
                 >
                   <Mountain className="h-6 w-6" />
-                  <span className="sr-only">LINGAP Connect</span>
+                  <span className="sr-only">LINGAP</span>
                 </Link>
                 <Link href="/schedule" className="text-muted-foreground hover:text-foreground">
                   Schedule

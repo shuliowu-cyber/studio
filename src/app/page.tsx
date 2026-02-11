@@ -14,7 +14,7 @@ export default function Home() {
                 Streamlining Public Service for You
               </h1>
               <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                LINGAP Connect is your one-stop portal for local government services. Track your documents and schedule appointments with ease.
+                LINGAP is your one-stop portal for local government services. Track your documents and schedule appointments with ease.
               </p>
             </div>
             <div className="flex flex-col gap-2 min-[400px]:flex-row">
