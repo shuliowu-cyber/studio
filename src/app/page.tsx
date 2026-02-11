@@ -1,14 +1,25 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat } from "lucide-react";
-import Link from "next/link";
+import { useRef, useState } from "react";
 
 export default function Home() {
+  const [showSections, setShowSections] = useState(false);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+
+  const handleGetStartedClick = () => {
+    setShowSections(true);
+    setTimeout(() => {
+      sectionsRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
+  };
 
   return (
     <div className="flex flex-col">
       
-        <>
+        {!showSections && (
           <section className="w-full py-16 md:py-24 lg:py-32 xl:py-48 bg-white text-foreground" id="home">
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -21,41 +32,17 @@ export default function Home() {
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
-                    <Link href="/schedule">Get started</Link>
+                  <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
+                    Get started
                   </Button>
                 </div>
               </div>
             </div>
           </section>
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about">
-            <div className="container mx-auto px-4 md:px-6">
-              <div className="flex flex-col items-center justify-center space-y-4 text-center">
-                <div className="space-y-6">
-                    <div className="space-y-3">
-                        <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl font-headline">About LINGAP</h2>
-                        <div className="mx-auto w-24 h-1.5 bg-primary"></div>
-                    </div>
-                    <p className="mx-auto max-w-[900px] text-foreground font-semibold md:text-xl">
-                    Your Bridge to Better Public Service
-                    </p>
-                    <div className="mx-auto max-w-[900px] text-muted-foreground space-y-4 md:text-lg text-justify">
-                    <p>
-                      LINGAP (which means "to care for" in Filipino) is a digital platform designed to bridge the gap between the citizens of Bulan and their local government. We believe that accessing public services should be simple, transparent, and respectful of your time.
-                    </p>
-                    <p>
-                      Our mission is to empower every Bulaneño by providing a one-stop shop for essential services. From booking appointments for financial assistance to tracking the status of your important documents, LINGAP is here to make your life easier. We are committed to serving you with the care and efficiency you deserve.
-                    </p>
-                    </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </>
+        )}
       
-
-      
-        <>
+      {showSections && (
+        <div ref={sectionsRef}>
           {/* Offices Section */}
           <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices">
             <div className="container mx-auto px-4 md:px-6">
@@ -156,8 +143,8 @@ export default function Home() {
               </div>
             </div>
           </section>
-        </>
-      
+        </div>
+      )}
     </div>
   );
 }
