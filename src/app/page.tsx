@@ -1,29 +1,13 @@
-"use client";
-
-import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
-  const [showHero, setShowHero] = useState(true);
-  const [showSections, setShowSections] = useState(false);
-  const officesRef = useRef<HTMLElement>(null);
-  const aboutRef = useRef<HTMLElement>(null);
-
-  const handleGetStartedClick = () => {
-    setShowHero(false);
-    setShowSections(true);
-    // Scroll to the offices section after a short delay to allow it to render
-    setTimeout(() => {
-      officesRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
-  };
 
   return (
     <div className="flex flex-col">
-      {showHero && (
+      
         <>
           <section className="w-full py-16 md:py-24 lg:py-32 xl:py-48 bg-white text-foreground" id="home">
             <div className="container mx-auto px-4 md:px-6">
@@ -37,14 +21,14 @@ export default function Home() {
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
-                    Get started
+                  <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
+                    <Link href="/schedule">Get started</Link>
                   </Button>
                 </div>
               </div>
             </div>
           </section>
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about" ref={aboutRef}>
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about">
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-6">
@@ -68,12 +52,12 @@ export default function Home() {
             </div>
           </section>
         </>
-      )}
+      
 
-      {showSections && (
+      
         <>
           {/* Offices Section */}
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices" ref={officesRef}>
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices">
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                 <div className="space-y-2">
@@ -173,7 +157,7 @@ export default function Home() {
             </div>
           </section>
         </>
-      )}
+      
     </div>
   );
 }
