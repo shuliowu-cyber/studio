@@ -19,25 +19,47 @@ export default function Home() {
   return (
     <div className="flex flex-col">
       {showHero && (
-        <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <div className="space-y-4">
-                <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                  SA MAHABANG PILA, LINGAP ANG PAG-ASA!
-                </h2>
-                <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                  Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
-                  Get started
-                </Button>
+        <>
+          <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                <div className="space-y-4">
+                  <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+                    SA MAHABANG PILA, LINGAP ANG PAG-ASA!
+                  </h2>
+                  <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                    Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 min-[400px]:flex-row">
+                  <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
+                    Get started
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="about">
+            <div className="container mx-auto px-4 md:px-6">
+              <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                <div className="space-y-6">
+                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">About LINGAP</h2>
+                  <p className="mx-auto max-w-[900px] text-primary font-semibold md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    Your Bridge to Better Public Service
+                  </p>
+                  <div className="mx-auto max-w-[900px] text-muted-foreground space-y-4 md:text-lg text-justify">
+                    <p>
+                      LINGAP (which means "to care for" in Filipino) is a digital platform designed to bridge the gap between the citizens of Bulan and their local government. We believe that accessing public services should be simple, transparent, and respectful of your time.
+                    </p>
+                    <p>
+                      Our mission is to empower every Bulaneño by providing a one-stop shop for essential services. From booking appointments for financial assistance to tracking the status of your important documents, LINGAP is here to make your life easier. We are committed to serving you with the care and efficiency you deserve.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
       {showSections && (
