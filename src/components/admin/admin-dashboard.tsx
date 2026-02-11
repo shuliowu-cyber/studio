@@ -9,7 +9,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { adminRecords as initialRecords } from "@/lib/data";
 import { Archive, Bell, PlusCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { EventSummaryTool } from "./event-summary-tool";
 
 type Record = typeof initialRecords[0];
 
@@ -78,7 +77,6 @@ export function AdminDashboard() {
             <div className="flex justify-between items-center">
                 <div />
                 <div className="flex gap-2">
-                    <EventSummaryTool />
                     <Dialog>
                         <DialogTrigger asChild>
                             <Button><PlusCircle className="mr-2 h-4 w-4"/>Add Record</Button>
