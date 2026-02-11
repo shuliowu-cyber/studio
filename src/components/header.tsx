@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu, Mountain, LogOut, Settings, User } from "lucide-react";
@@ -10,7 +11,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Header() {
   const pathname = usePathname();
-  const isAdminPage = pathname.startsWith('/admin');
+  const [isAdminPage, setIsAdminPage] = useState(false);
+
+  useEffect(() => {
+    setIsAdminPage(pathname.startsWith('/admin'));
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
