@@ -6,7 +6,7 @@ export default function SchedulePage() {
             <div className="mx-auto max-w-3xl text-center">
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl font-headline">Before You Begin</h1>
                 <p className="mt-4 text-lg text-muted-foreground">
-                   Book your visit to a local government office in a few simple steps. Avoid long queues and save time.
+                   Please provide your details to get started.
                 </p>
             </div>
             <div className="mx-auto mt-10 max-w-3xl">
