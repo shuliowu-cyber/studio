@@ -8,12 +8,12 @@ import Link from "next/link";
 
 export default function Home() {
   const [showSections, setShowSections] = useState(false);
-  const officesRef = useRef<HTMLElement>(null);
+  const aboutRef = useRef<HTMLElement>(null);
 
   const handleGetStartedClick = () => {
     setShowSections(true);
     setTimeout(() => {
-      officesRef.current?.scrollIntoView({ behavior: 'smooth' });
+      aboutRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
   };
 
@@ -44,7 +44,7 @@ export default function Home() {
       {showSections && (
         <>
           {/* About Section */}
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-white" id="about">
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-white" id="about" ref={aboutRef}>
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-8 text-center">
                 <div className="space-y-4">
@@ -70,7 +70,7 @@ export default function Home() {
             </div>
           </section>
           {/* Offices Section */}
-          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices" ref={officesRef}>
+          <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/5" id="offices">
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                 <div className="space-y-2">
