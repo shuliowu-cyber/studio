@@ -1,275 +1,340 @@
+'use client';
 
-"use client";
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, FileText, ChevronLeft, Loader2 } from 'lucide-react';
+// import { initializeApp } from 'firebase/app';
+// import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
-import { useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Office, Service, offices, mockAvailability } from "@/lib/data";
-import { ArrowLeft, ArrowRight, Check, CheckCircle, FileText, List, Loader2, User, Building, Calendar as CalendarIcon, Clock, Phone } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { format, isSameDay, parseISO } from "date-fns";
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 
-type Step = "guest-info" | "details" | "date" | "confirm";
+// Firebase is commented out as it requires setup. The provided config had placeholders.
+// To enable, please configure firebase and uncomment the related code.
+// const firebaseConfig = {
+//   apiKey: "YOUR_API_KEY",
+//   authDomain: "YOUR_AUTH_DOMAIN",
+//   projectId: "YOUR_PROJECT_ID",
+//   storageBucket: "YOUR_STORAGE_BUCKET",
+//   messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+//   appId: "YOUR_APP_ID"
+// };
+// const app = initializeApp(firebaseConfig);
+// const db = getFirestore(app);
 
-const GoogleIcon = () => (
-    <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512">
-        <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 23.4 172.9 61.9l-72.2 72.2C322 108.8 286.6 96 248 96 172.7 96 112 156.3 112 232s60.7 136 136 136c77.4 0 115.3-43 122.5-64H248v-88h239.8c4.2 22.8 6.2 46.6 6.2 72.8z"></path>
-    </svg>
-);
+// Mock data for offices, services, and requirements
+const officeData = {
+  "Mayor's Office": {
+    services: [
+      { name: "Business Permit", requirements: ["Valid ID", "Barangay Clearance", "Proof of Business"] },
+      { name: "Complaint Desk", requirements: ["Affidavit of Complaint", "Valid ID"] }
+    ]
+  },
+  "Civil Registrar": {
+    services: [
+      { name: "Birth Certificate", requirements: ["Valid ID", "Affidavit of Delay"] },
+      { name: "Marriage Certificate", requirements: ["Valid ID", "Marriage Contract"] }
+    ]
+  }
+};
 
+// Mock Google Calendar slots
+const mockSlots = {
+  "Mayor's Office": ["2025-03-20 09:00", "2025-03-20 10:00", "2025-03-21 09:00"],
+  "Civil Registrar": ["2025-03-22 13:00", "2025-03-22 14:00", "2025-03-23 09:00"]
+};
+
+type Step = 'onboarding' | 'appointment' | 'confirmation';
 
 export function AppointmentScheduler() {
-    const [step, setStep] = useState<Step>("guest-info");
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [isLoggingIn, setIsLoggingIn] = useState(false);
-    
-    const [name, setName] = useState('');
-    const [contact, setContact] = useState('');
+  const router = useRouter();
+  const [step, setStep] = useState<Step>('onboarding');
+  const [formData, setFormData] = useState({
+    fullName: '',
+    email: '',
+    contactNumber: '',
+    office: '',
+    service: '',
+    slot: ''
+  });
+  const [availableServices, setAvailableServices] = useState<{name: string, requirements: string[]}[]>([]);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lastSubmitTime, setLastSubmitTime] = useState(0);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const { toast } = useToast();
 
-    const [selectedOffice, setSelectedOffice] = useState<Office | null>(null);
-    const [selectedService, setSelectedService] = useState<Service | null>(null);
-    const [availableServices, setAvailableServices] = useState<Service[]>([]);
-    
-    const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-    const [selectedTime, setSelectedTime] = useState<string | null>(null);
-
-    const { toast } = useToast();
-
-    // Use mock availability data
-    const unavailableDates = mockAvailability.unavailableDates.map(d => parseISO(d));
-
-    const handleGoogleLogin = () => {
-        setIsLoggingIn(true);
-        setTimeout(() => {
-            setIsLoggedIn(true);
-            setIsLoggingIn(false);
-        }, 1000);
-    };
-
-    const handleOfficeChange = (officeId: string) => {
-        const office = offices.find(o => o.id === officeId);
-        setSelectedOffice(office || null);
-        setAvailableServices(office?.services || []);
-        setSelectedService(null);
-    };
-    
-    const handleServiceChange = (serviceId: string) => {
-        const service = availableServices.find(s => s.id === serviceId);
-        setSelectedService(service || null);
-    };
-    
-    const handleConfirmBooking = () => {
-        toast({
-            title: "Appointment Booked!",
-            description: `Your appointment at ${selectedOffice?.name} for ${selectedService?.name} is confirmed for ${selectedDate && format(selectedDate, 'PPP')} at ${selectedTime}.`,
-            action: <CheckCircle className="text-green-500" />
-        });
-        // Reset state
-        setStep('guest-info');
-        setIsLoggedIn(false);
-        setName('');
-        setContact('');
-        setSelectedOffice(null);
-        setSelectedService(null);
-        setSelectedDate(undefined);
-        setSelectedTime(null);
+  useEffect(() => {
+    if (formData.office) {
+      const services = officeData[formData.office as keyof typeof officeData]?.services || [];
+      setAvailableServices(services);
+      setAvailableSlots(mockSlots[formData.office as keyof typeof mockSlots] || []);
+      setFormData(prev => ({ ...prev, service: '', slot: '' }));
+      setRequirements([]);
     }
+  }, [formData.office]);
+
+  useEffect(() => {
+    if (formData.office && formData.service) {
+      const serviceObj = officeData[formData.office as keyof typeof officeData]?.services.find(s => s.name === formData.service);
+      setRequirements(serviceObj?.requirements || []);
+    }
+  }, [formData.service, formData.office]);
+
+  const handleContinue = () => {
+    if (!formData.fullName || !formData.email || !formData.contactNumber) {
+      toast({
+        variant: "destructive",
+        title: "Incomplete Information",
+        description: "Please fill all fields in your information.",
+      });
+      return;
+    }
+    setStep('appointment');
+  };
+
+  const handleBackToHome = () => {
+    router.push('/');
+  };
+
+  const isSpam = () => {
+    const now = Date.now();
+    if (now - lastSubmitTime < 30000) {
+      toast({
+        variant: "destructive",
+        title: "Slow down!",
+        description: "Please wait 30 seconds before submitting again.",
+      });
+      return true;
+    }
+    return false;
+  };
+
+  const handleSubmitAppointment = async () => {
+    if (!formData.office || !formData.service || !formData.slot) {
+      toast({
+        variant: "destructive",
+        title: "Incomplete Selection",
+        description: "Please complete all selections.",
+      });
+      return;
+    }
+
+    if (isSpam()) return;
+
+    setIsSubmitting(true);
+    try {
+      // This part is commented out because Firebase is not yet configured.
+      // When ready, uncomment and replace placeholders.
+      // const docRef = await addDoc(collection(db, 'appointments'), {
+      //     ...formData,
+      //     requirements,
+      //     timestamp: serverTimestamp(),
+      //     status: 'confirmed'
+      // });
+      
+      // Simulate submission
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const mockSubmissionId = `mock_${Date.now()}`;
+      setSubmissionId(mockSubmissionId);
+      
+      console.log(`Updating Google Calendar: ${formData.slot} booked for ${formData.office}`);
+      
+      // await sendNotifications(mockSubmissionId);
+      console.log(`Notification sent to guest (${formData.email}): Appointment confirmed #${mockSubmissionId}`);
+      console.log(`Notification sent to secretary: New appointment #${mockSubmissionId} for ${formData.office}`);
+      
+      setLastSubmitTime(Date.now());
+      setStep('confirmation');
+    } catch (error) {
+      console.error('Error submitting appointment:', error);
+      toast({
+        variant: "destructive",
+        title: "Submission Failed",
+        description: "There was an error submitting your appointment. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDownloadForm = () => {
+    const content = `
+      APPOINTMENT DETAILS
+      ------------------
+      Name: ${formData.fullName}
+      Email: ${formData.email}
+      Contact: ${formData.contactNumber}
+      Office: ${formData.office}
+      Service: ${formData.service}
+      Slot: ${formData.slot}
+      Requirements: ${requirements.join(', ')}
+      Reference: ${submissionId}
+    `;
     
-    const renderStep = () => {
-        switch (step) {
-            case "guest-info":
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Step 1: Your Information</CardTitle>
-                            <CardDescription>Please provide your details and sign in to continue.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="name">Full Name</Label>
-                                <Input id="name" placeholder="e.g. Juan Dela Cruz" value={name} onChange={(e) => setName(e.target.value)} required />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="contact">Contact Number</Label>
-                                <Input id="contact" placeholder="e.g. 09123456789" value={contact} onChange={(e) => setContact(e.target.value)} required />
-                            </div>
-                             <div className="relative pt-2">
-                               <div className="absolute inset-0 flex items-center">
-                                  <span className="w-full border-t" />
-                               </div>
-                               <div className="relative flex justify-center text-xs uppercase">
-                                  <span className="bg-background px-2 text-muted-foreground">And</span>
-                               </div>
-                            </div>
-                            <Button size="lg" onClick={handleGoogleLogin} disabled={isLoggingIn || isLoggedIn} className="w-full">
-                                {isLoggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (isLoggedIn ? <Check className="mr-2 h-4 w-4"/> : <GoogleIcon />)}
-                                {isLoggingIn ? 'Signing In...' : (isLoggedIn ? 'Signed In with Google' : 'Sign in with Google')}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                );
-            case "details":
-                return (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Step 2: Select Office & Service</CardTitle>
-                            <CardDescription>Choose the office you want to visit and the service you need.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="space-y-2">
-                                <label className="flex items-center gap-2 text-sm font-medium"><Building className="h-4 w-4"/>Office</label>
-                                <Select onValueChange={handleOfficeChange}>
-                                    <SelectTrigger><SelectValue placeholder="Select an office" /></SelectTrigger>
-                                    <SelectContent>
-                                        {offices.map(office => (
-                                            <SelectItem key={office.id} value={office.id}>{office.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            {selectedOffice && (
-                                <div className="space-y-2">
-                                     <label className="flex items-center gap-2 text-sm font-medium"><List className="h-4 w-4"/>Service</label>
-                                    <Select onValueChange={handleServiceChange} disabled={!selectedOffice}>
-                                        <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
-                                        <SelectContent>
-                                            {availableServices.map(service => (
-                                                <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-                            {selectedService && (
-                                <Card className="bg-accent/50">
-                                    <CardHeader>
-                                        <CardTitle className="flex items-center gap-2 text-base"><FileText className="h-5 w-5"/>Requirements</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                                            {selectedService.requirements.map((req, i) => <li key={i}>{req}</li>)}
-                                        </ul>
-                                    </CardContent>
-                                </Card>
-                            )}
-                        </CardContent>
-                    </Card>
-                );
-            case "date":
-                return (
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Step 3: Choose Date & Time</CardTitle>
-                            <CardDescription>Select an available date, check the office's calendar, and enter your preferred time.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid md:grid-cols-2 gap-8">
-                            <div>
-                                <Calendar
-                                    mode="single"
-                                    selected={selectedDate}
-                                    onSelect={setSelectedDate}
-                                    disabled={(date) => 
-                                        date < new Date(new Date().setHours(0,0,0,0)) ||
-                                        unavailableDates.some(unavailableDate => isSameDay(date, unavailableDate))
-                                    }
-                                    className="rounded-md border"
-                                />
-                                <div className="mt-4 space-y-2">
-                                    <Label htmlFor="time-slot">Preferred Time Slot</Label>
-                                    <Input
-                                        id="time-slot"
-                                        placeholder="e.g., 10:00 AM"
-                                        value={selectedTime || ''}
-                                        onChange={(e) => setSelectedTime(e.target.value)}
-                                        disabled={!selectedDate}
-                                    />
-                                    <p className="text-sm text-muted-foreground">
-                                        Please check the calendar on the right for open slots.
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex flex-col">
-                                <Label className="mb-2">Office Calendar</Label>
-                                <div className="rounded-md border overflow-hidden">
-                                     <iframe
-                                        src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FManila&bgcolor=%23ffffff&src=ZW4ucGhpbGlwcGluZXMjaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%2309d67a"
-                                        style={{ border: 0 }}
-                                        width="100%"
-                                        height="450"
-                                    ></iframe>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                );
-            case "confirm":
-                 return (
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Step 4: Confirm Your Booking</CardTitle>
-                            <CardDescription>Please review your appointment details below before confirming.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                           <div className="space-y-2 rounded-lg border p-4">
-                                <p className="flex items-center gap-2 font-medium"><User className="h-4 w-4 text-primary" />{name}</p>
-                                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-primary" />{contact}</p>
-                                <p className="flex items-center gap-2"><Building className="h-4 w-4 text-primary" />{selectedOffice?.name}</p>
-                                <p className="flex items-center gap-2"><List className="h-4 w-4 text-primary" />{selectedService?.name}</p>
-                                <p className="flex items-center gap-2"><CalendarIcon className="h-4 w-4 text-primary" />{selectedDate && format(selectedDate, 'EEEE, MMMM d, yyyy')}</p>
-                                <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-primary" />{selectedTime}</p>
-                           </div>
-                           <Button size="lg" className="w-full" onClick={handleConfirmBooking}>
-                                <Check className="mr-2 h-4 w-4" /> Submit Appointment
-                           </Button>
-                           <div className="text-center">
-                            <Link href="#" className="mt-2 inline-block text-sm text-muted-foreground pointer-events-none">
-                                    Download Form (available after confirmation)
-                            </Link>
-                           </div>
-                        </CardContent>
-                    </Card>
-                 );
-        }
-    };
-    
-    const goBack = () => {
-        if (step === 'confirm') setStep('date');
-        else if (step === 'date') setStep('details');
-        else if (step === 'details') setStep('guest-info');
-    };
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `appointment-${submissionId}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
 
-    const goNext = () => {
-        if (step === 'guest-info') setStep('details');
-        else if (step === 'details') setStep('date');
-        else if (step === 'date') setStep('confirm');
-    };
+    toast({
+        title: "Form Downloaded",
+        description: "A text file with your appointment details has been downloaded.",
+    });
+  };
 
-    const canGoNext = () => {
-        if (step === 'guest-info') return !!name && !!contact && isLoggedIn;
-        if (step === 'details') return !!selectedService;
-        if (step === 'date') return !!selectedDate && !!selectedTime;
-        return false;
-    };
-
-
-    return (
-        <div className="space-y-4">
-            {renderStep()}
-            <div className="flex justify-between">
-                <Button variant="outline" onClick={goBack} disabled={step === 'guest-info'}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back
+  const renderStep = () => {
+    switch (step) {
+      case 'onboarding':
+        return (
+          <Card className="w-full">
+            <CardHeader>
+              <CardTitle>Before You Begin</CardTitle>
+              <CardDescription>Step 1: Your Information</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Full Name</Label>
+                <Input id="fullName" type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} placeholder="Juan Dela Cruz"/>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Google Account (Email)</Label>
+                <Input id="email" type="email" value={formData.email} onChange={(e) => setFormData({...formData, email: e.target.value})} placeholder="juan@gmail.com"/>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contactNumber">Contact Number</Label>
+                <Input id="contactNumber" type="tel" value={formData.contactNumber} onChange={(e) => setFormData({...formData, contactNumber: e.target.value})} placeholder="0917 123 4567"/>
+              </div>
+              <div className="flex items-center justify-between pt-4">
+                <Button variant="link" onClick={handleBackToHome} className="p-0">
+                  <Home size={16} className="mr-1" />
+                  Back to Home
                 </Button>
-                {step !== 'confirm' && (
-                    <Button onClick={goNext} disabled={!canGoNext()}>
-                        Next <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
+                <Button onClick={handleContinue}>
+                  Continue
+                  <CheckCircle size={18} className="ml-2" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      
+      case 'appointment':
+        return (
+          <Card className="w-full">
+            <CardHeader>
+              <CardTitle>Book Your Appointment</CardTitle>
+              <CardDescription>Step 2: Select Service and Time</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <Label>Choose an Office</Label>
+                  <Select onValueChange={(value) => setFormData({...formData, office: value})} value={formData.office}>
+                    <SelectTrigger><SelectValue placeholder="Select Office" /></SelectTrigger>
+                    <SelectContent>
+                      {Object.keys(officeData).map(office => (<SelectItem key={office} value={office}>{office}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {formData.office && (
+                  <div>
+                    <Label>Choose a Service</Label>
+                    <Select onValueChange={(value) => setFormData({...formData, service: value})} value={formData.service}>
+                      <SelectTrigger><SelectValue placeholder="Select Service" /></SelectTrigger>
+                      <SelectContent>
+                        {availableServices.map(service => (<SelectItem key={service.name} value={service.name}>{service.name}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 )}
-            </div>
-        </div>
-    );
+                {requirements.length > 0 && (
+                  <Card className="bg-secondary/50">
+                    <CardHeader className="p-4"><CardTitle className="text-base flex items-center"><FileText className="mr-2 h-4 w-4"/>Requirements</CardTitle></CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                        {requirements.map((req, idx) => <li key={idx}>{req}</li>)}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
+                {formData.service && availableSlots.length > 0 && (
+                  <div>
+                    <Label>Available Slots</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {availableSlots.map((slot) => (
+                        <Button key={slot} variant={formData.slot === slot ? 'default' : 'outline'} onClick={() => setFormData({...formData, slot})}>
+                          <Calendar size={16} className="mr-2" />
+                          {slot}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center justify-between pt-6">
+                <Button variant="link" onClick={() => setStep('onboarding')} className="p-0">
+                  <ChevronLeft size={16} className="mr-1" /> Back
+                </Button>
+                <Button onClick={handleSubmitAppointment} disabled={isSubmitting || !formData.slot}>
+                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle size={18} className="mr-2" />}
+                  {isSubmitting ? 'Submitting...' : 'Submit Appointment'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        );
+
+      case 'confirmation':
+        return (
+          <Card className="w-full">
+            <CardHeader className="text-center items-center">
+              <div className="text-primary bg-primary/10 rounded-full p-3 w-fit">
+                <CheckCircle size={48} />
+              </div>
+              <CardTitle className="mt-2">Appointment Confirmed!</CardTitle>
+              <CardDescription>Reference: {submissionId}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-3 rounded-md bg-secondary text-secondary-foreground text-sm">
+                <p className="font-semibold">Notification sent to:</p>
+                <ul className="list-disc pl-5 mt-1">
+                    <li>{formData.email} (Guest)</li>
+                    <li>Secretary/Admin</li>
+                </ul>
+              </div>
+              <Button onClick={handleDownloadForm} className="w-full">
+                <Download size={18} className="mr-2"/>
+                Download Form
+              </Button>
+              <Button onClick={handleBackToHome} variant="outline" className="w-full">
+                <Home size={18} className="mr-2"/>
+                Back to Home
+              </Button>
+              <p className="text-xs text-center text-muted-foreground flex items-center justify-center">
+                <AlertCircle size={12} className="inline mr-1" />
+                Spam protection active: 30s cooldown between submissions
+              </p>
+            </CardContent>
+          </Card>
+        );
+      
+      default:
+        return null;
+    }
+  }
+
+  return (
+    <div className="w-full">
+      {renderStep()}
+    </div>
+  );
 }
