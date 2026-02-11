@@ -59,7 +59,7 @@ export default function Home() {
             <Card className="flex flex-col">
               <CardHeader className="flex flex-row items-center gap-4">
                 <FileText className="h-8 w-8 text-primary" />
-                <CardTitle>Municipal Civil Registrar</CardTitle>
+                <CardTitle>Municipal Civil Registrar Office</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col flex-grow">
                 <p className="text-muted-foreground flex-grow">For birth, marriage, and death certificate applications and registrations.</p>
