@@ -10,13 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { adminRecords as initialRecords } from "@/lib/data";
-import { ArrowUpDown, Search, Plus, Check } from "lucide-react";
+import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { AvailabilityManager } from "./availability-manager";
 import dynamic from "next/dynamic";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
     ssr: false,
@@ -208,13 +209,29 @@ export function AdminDashboard() {
                                                     <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label>Scheduled Pickup Date</Label>
-                                                    <Calendar
-                                                        mode="single"
-                                                        selected={newScheduledDate}
-                                                        onSelect={setNewScheduledDate}
-                                                        className="rounded-md border"
-                                                    />
+                                                    <Label htmlFor="pickup-date">Scheduled Pickup Date</Label>
+                                                     <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <Button
+                                                                variant={"outline"}
+                                                                className={cn(
+                                                                    "w-full justify-start text-left font-normal",
+                                                                    !newScheduledDate && "text-muted-foreground"
+                                                                )}
+                                                            >
+                                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                                {newScheduledDate ? format(newScheduledDate, "PPP") : <span>Pick a date</span>}
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent className="w-auto p-0">
+                                                            <Calendar
+                                                                mode="single"
+                                                                selected={newScheduledDate}
+                                                                onSelect={setNewScheduledDate}
+                                                                initialFocus
+                                                            />
+                                                        </PopoverContent>
+                                                    </Popover>
                                                 </div>
                                             </div>
                                             <div className="flex flex-col">
