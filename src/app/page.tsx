@@ -21,7 +21,7 @@ export default function Home() {
             <div className="flex flex-col gap-2 min-[400px]:flex-row">
               <Button asChild size="lg">
                 <Link href="#offices">
-                  Explore Offices
+                  Get started
                 </Link>
               </Button>
             </div>
