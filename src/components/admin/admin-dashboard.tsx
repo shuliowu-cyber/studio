@@ -14,7 +14,6 @@ import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon } from "luci
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
-import { AvailabilityManager } from "./availability-manager";
 import dynamic from "next/dynamic";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -258,11 +257,6 @@ export function AdminDashboard() {
                         <TabsContent value="archived">{renderTable(false)}</TabsContent>
                     </Tabs>
                 </div>
-            </div>
-
-            <div className="mt-12">
-                <h2 className="text-2xl font-bold font-headline mb-4">Appointment Availability</h2>
-                <AvailabilityManager />
             </div>
         </div>
     );
