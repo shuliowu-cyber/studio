@@ -3,13 +3,7 @@ import { AppointmentScheduler } from "@/components/schedule/appointment-schedule
 export default function SchedulePage() {
     return (
         <div className="container mx-auto py-12 px-4 md:px-6">
-            <div className="mx-auto max-w-3xl text-center">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl font-headline">Before You Begin</h1>
-                <p className="mt-4 text-lg text-muted-foreground">
-                   Please provide your details to get started.
-                </p>
-            </div>
-            <div className="mx-auto mt-10 max-w-3xl">
+            <div className="mx-auto mt-10 w-full">
                <AppointmentScheduler />
             </div>
         </div>
