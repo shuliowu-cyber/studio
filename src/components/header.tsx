@@ -4,12 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Menu, Mountain, LogOut, Settings, User } from "lucide-react";
+import { Menu, HeartHandshake, LogOut, Settings, User } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useEffect, useState } from "react";
 
 export default function Header() {
   const pathname = usePathname();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+
   const isAdminPage = pathname.startsWith('/admin');
 
   return (
@@ -17,12 +25,12 @@ export default function Header() {
       <div className="container flex h-14 items-center">
         <div className="flex items-center gap-4">
           <Link href="/" className="flex items-center space-x-2">
-            <Mountain className="h-6 w-6" />
+            <HeartHandshake className="h-7 w-7 text-primary" style={{ filter: "drop-shadow(0 0 4px hsl(var(--primary)))" }} />
             <span className="font-bold sm:inline-block">
               LINGAP
             </span>
           </Link>
-          {isAdminPage && (
+           {isClient && isAdminPage && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Avatar className="h-9 w-9 cursor-pointer">
@@ -55,7 +63,7 @@ export default function Header() {
         <div className="flex-1" />
 
         <div className="flex items-center justify-end gap-4">
-          {!isAdminPage && (
+          {isClient && !isAdminPage && (
             <>
               <nav className="hidden md:flex gap-6 text-sm font-medium">
                 <Link
@@ -84,7 +92,7 @@ export default function Header() {
                       href="/"
                       className="flex items-center gap-2 text-lg font-semibold"
                     >
-                      <Mountain className="h-6 w-6" />
+                      <HeartHandshake className="h-6 w-6" />
                       <span className="sr-only">LINGAP</span>
                     </Link>
                     <Link href="/schedule" className="text-muted-foreground hover:text-foreground">
