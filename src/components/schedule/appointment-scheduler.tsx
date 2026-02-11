@@ -197,6 +197,7 @@ export function AppointmentScheduler() {
         return (
           <Card className="w-full">
             <CardContent className="space-y-4 pt-6">
+              <h3 className="text-lg font-semibold">Your Information</h3>
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input id="fullName" type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} placeholder="Juan Dela Cruz"/>
