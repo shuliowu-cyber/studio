@@ -1,32 +1,27 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, CalendarCheck, Search } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat, CalendarCheck, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
   return (
     <div className="flex flex-col">
-      <section className="w-full py-12 md:py-24 lg:py-32 xl:py-48 bg-secondary/50">
+      {/* Hero Section */}
+      <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-secondary/50" id="home">
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
-            <div className="space-y-2">
-              <h1 className="text-5xl font-bold tracking-tighter sm:text-7xl xl:text-8xl/none font-headline">
-                Streamlining Public Service for You
+            <div className="space-y-4">
+              <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none font-headline">
+                Streamlined Public Service for Bulaneños
               </h1>
-              <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl">
-                LINGAP is your one-stop portal for local government services. Track your documents and schedule appointments with ease.
+              <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                LINGAP bridges the gap between clients and government—making appointments simpler, documents faster to track, and public service closer to Bulaneños.
               </p>
             </div>
             <div className="flex flex-col gap-2 min-[400px]:flex-row">
               <Button asChild size="lg">
-                <Link href="/schedule">
-                  Schedule an Appointment
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="secondary" size="lg">
-                <Link href="/tracker">
-                  Track a Document
+                <Link href="#offices">
+                  Explore Offices
                 </Link>
               </Button>
             </div>
@@ -34,58 +29,163 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="w-full py-12 md:py-24 lg:py-32">
+      {/* Offices Section */}
+      <section className="w-full py-12 md:py-24 lg:py-32" id="offices">
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-2">
-              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">How It Works</h2>
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Government Offices & Agencies</h2>
               <p className="mx-auto max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                Accessing government services has never been this simple. Our platform is designed to be intuitive and user-friendly.
+                Connect with the right government offices for your needs
               </p>
             </div>
           </div>
-          <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-2 mt-12">
-              <Card className="w-full transition-all hover:shadow-lg">
-                <CardHeader>
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 text-primary p-3 rounded-full">
-                      <Search className="h-6 w-6"/>
-                    </div>
-                    <CardTitle>Document Tracker</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription>
-                    Enter your reference number to get real-time updates on the status of your documents. No more waiting in long lines just for an update.
-                  </CardDescription>
-                  <Button asChild variant="link" className="px-0">
-                    <Link href="/tracker">
-                      Track Now <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-none lg:grid-cols-3 lg:gap-8 mt-12">
+            
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Landmark className="h-8 w-8 text-primary" />
+                <CardTitle>Mayor's Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Office of the Municipal Mayor for executive concerns and municipal governance.</p>
+                <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
 
-              <Card className="w-full transition-all hover:shadow-lg">
-                <CardHeader>
-                  <div className="flex items-center gap-4">
-                     <div className="bg-primary/10 text-primary p-3 rounded-full">
-                       <CalendarCheck className="h-6 w-6"/>
-                     </div>
-                    <CardTitle>Online Pila (Queue)</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription>
-                    Book your appointments online. Pick your preferred date and time, and get a confirmation instantly. Secure your spot without leaving your home.
-                  </CardDescription>
-                   <Button asChild variant="link" className="px-0">
-                    <Link href="/schedule">
-                      Book an Appointment <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <FileText className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Civil Registrar</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">For birth, marriage, and death certificate applications and registrations.</p>
+                 <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <HandCoins className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Social Welfare & Development</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Social services, financial assistance, and community development programs.</p>
+                 <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Stethoscope className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Health Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Health services, medical consultations, and public health programs.</p>
+                 <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                  <p className="text-sm text-muted-foreground">Emergency: 24/7</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <Gavel className="h-8 w-8 text-primary" />
+                <CardTitle>Municipal Planning & Development</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Zoning, land use planning, and development permits and clearances.</p>
+                 <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader className="flex flex-row items-center gap-4">
+                <HardHat className="h-8 w-8 text-primary" />
+                <CardTitle>Engineering Office</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow">
+                <p className="text-muted-foreground flex-grow">Infrastructure projects, building permits, and engineering services.</p>
+                 <div className="mt-4 border-t pt-4">
+                  <h4 className="font-semibold">Office Hours</h4>
+                  <p className="text-sm text-muted-foreground">Monday - Friday: 8:00 AM - 5:00 PM</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+      
+      {/* Services Section */}
+      <section className="w-full py-12 md:py-24 lg:py-32 bg-secondary/50" id="services">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="flex flex-col items-center justify-center space-y-4 text-center">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Our Services</h2>
+              <p className="mx-auto max-w-[900px] text-primary md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                Choose your service path for a more organized experience
+              </p>
+            </div>
+          </div>
+          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2 lg:max-w-none lg:grid-cols-3 lg:gap-8 mt-12">
+            <Card className="text-center flex flex-col items-center">
+              <CardHeader>
+                <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
+                  <CalendarCheck className="h-8 w-8" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow items-center">
+                <h3 className="text-xl font-bold mb-2">Appointment Booking</h3>
+                <p className="text-muted-foreground flex-grow">Schedule your government service appointments with ease. Choose from available time slots that work for you.</p>
+                <Button asChild className="mt-4" id="appointment-service-btn">
+                  <Link href="/schedule">Book Appointment</Link>
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="text-center flex flex-col items-center">
+              <CardHeader>
+                <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
+                  <FileText className="h-8 w-8" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow items-center">
+                <h3 className="text-xl font-bold mb-2">Document Tracking</h3>
+                <p className="text-muted-foreground flex-grow">Track your document processing in real-time. Receive updates at every stage of your application.</p>
+                <Button asChild className="mt-4" id="document-service-btn">
+                  <Link href="/tracker">Track Document</Link>
+                </Button>
+              </CardContent>
+            </Card>
+            
+            <Card className="text-center flex flex-col items-center">
+              <CardHeader>
+                <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full">
+                  <ShieldCheck className="h-8 w-8" />
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col flex-grow items-center">
+                <h3 className="text-xl font-bold mb-2">Secure Registration</h3>
+                <p className="text-muted-foreground flex-grow">Register securely with identity verification to protect against fraud and ensure your information is safe.</p>
+                <Button asChild className="mt-4" id="registration-service-btn">
+                  <Link href="/schedule">Register Now</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
