@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { adminRecords as initialRecords } from "@/lib/data";
 import { ArrowUpDown, Search, Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PickupCalendar } from "./pickup-calendar";
 
 type Record = {
     id: number;
@@ -101,40 +102,44 @@ export function AdminDashboard() {
     }
     
     return (
-        <div className="mt-8 space-y-4">
-            <Tabs defaultValue="active">
-                <div className="flex justify-between items-center mb-4">
-                    <TabsList>
-                        <TabsTrigger value="active">Active</TabsTrigger>
-                        <TabsTrigger value="archived">Archived</TabsTrigger>
-                    </TabsList>
-                    <div className="flex gap-2 items-center">
-                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search..." 
-                                className="pl-10"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                         </div>
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <Button className="bg-yellow-400 text-black hover:bg-yellow-500"><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>Add New Tracked Document</DialogTitle>
-                                    <DialogDescription>This is a placeholder for a form to add a new document to track.</DialogDescription>
-                                </DialogHeader>
-                                <p className="py-4">Form fields for a new record would go here.</p>
-                            </DialogContent>
-                        </Dialog>
+        <div className="mt-8 space-y-8">
+            <PickupCalendar />
+            <div>
+                <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+                <Tabs defaultValue="active">
+                    <div className="flex justify-between items-center mb-4">
+                        <TabsList>
+                            <TabsTrigger value="active">Active</TabsTrigger>
+                            <TabsTrigger value="archived">Archived</TabsTrigger>
+                        </TabsList>
+                        <div className="flex gap-2 items-center">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input 
+                                    placeholder="Search..." 
+                                    className="pl-10"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Add New Tracked Document</DialogTitle>
+                                        <DialogDescription>This is a placeholder for a form to add a new document to track.</DialogDescription>
+                                    </DialogHeader>
+                                    <p className="py-4">Form fields for a new record would go here.</p>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
                     </div>
-                </div>
-                <TabsContent value="active">{renderTable(true)}</TabsContent>
-                <TabsContent value="archived">{renderTable(false)}</TabsContent>
-            </Tabs>
+                    <TabsContent value="active">{renderTable(true)}</TabsContent>
+                    <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                </Tabs>
+            </div>
         </div>
     );
 }

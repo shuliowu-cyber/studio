@@ -129,3 +129,24 @@ export const adminRecords = [
         status: "Archived"
     }
 ];
+
+export type PickupEvent = {
+    date: string; // YYYY-MM-DD
+    text: string;
+    status: 'pending' | 'ready';
+};
+
+export const pickupEvents: PickupEvent[] = [
+    { date: '2026-02-20', text: 'REF-67890', status: 'pending' },
+    { date: '2026-02-20', text: 'T-12345 - Juc', status: 'ready' },
+    { date: '2026-02-21', text: 'T-54321 - And', status: 'pending' },
+    { date: '2026-02-21', text: 'TRK-11223 - Jo', status: 'ready' },
+    { date: '2026-02-16', text: 'FULL-1 - Stude', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-10 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-11 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-2 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-3 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-4 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-5 - Stud', status: 'pending' },
+    { date: '2026-02-16', text: 'FULL-6 - Stud', status: 'pending' },
+];
