@@ -52,7 +52,7 @@ function CustomDay({ date, displayMonth }: DayProps) {
 }
 
 export function PickupCalendar() {
-    const [month, setMonth] = useState(new Date('2026-02-01'));
+    const [month, setMonth] = useState(new Date(2026, 1, 1));
 
     return (
         <div>
