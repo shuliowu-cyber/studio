@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents an appointment scheduled by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Appointment entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Appointment)"
+        },
+        "officeId": {
+          "type": "string",
+          "description": "Reference to Office. (Relationship: Office 1:N Appointment)"
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Reference to Service. (Relationship: Service 1:N Appointment)"
+        },
+        "scheduledTime": {
+          "type": "string",
+          "description": "The date and time the appointment is scheduled for.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the appointment (e.g., scheduled, confirmed, cancelled, completed)."
+        },
+        "calendarEventId": {
+          "type": "string",
+          "description": "The id of the Google Calendar event associated with this appointment."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "officeId",
+        "serviceId",
+        "scheduledTime",
+        "status"
+      ]
+    },
+    "DocumentRequirement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DocumentRequirement",
+      "type": "object",
+      "description": "Represents a document requirement for a specific service.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DocumentRequirement entity."
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Reference to Service. (Relationship: Service 1:N DocumentRequirement)"
+        },
+        "documentName": {
+          "type": "string",
+          "description": "The name of the required document."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the document requirement."
+        }
+      },
+      "required": [
+        "id",
+        "serviceId",
+        "documentName"
+      ]
+    },
+    "Office": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Office",
+      "type": "object",
+      "description": "Represents an office within the organization.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Office entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the office."
+        },
+        "location": {
+          "type": "string",
+          "description": "The physical location of the office."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "location"
+      ]
+    },
+    "RequestRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RequestRecord",
+      "type": "object",
+      "description": "Represents a record of a user's request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RequestRecord entity."
+        },
+        "referenceNumber": {
+          "type": "string",
+          "description": "The reference number assigned to the request."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N RequestRecord)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the request (e.g., pending, in progress, ready for pickup, completed)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any notes or comments related to the request."
+        }
+      },
+      "required": [
+        "id",
+        "referenceNumber",
+        "userId",
+        "status"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Represents a service offered by an office.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "officeId": {
+          "type": "string",
+          "description": "Reference to Office. (Relationship: Office 1:N Service)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the service."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the service."
+        }
+      },
+      "required": [
+        "id",
+        "officeId",
+        "name"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "The Google ID of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The display name of the user."
+        }
+      },
+      "required": [
+        "id",
+        "googleId",
+        "email",
+        "displayName"
+      ]
+    },
+    "BackendConfiguration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BackendConfiguration",
+      "type": "object",
+      "description": "Represents configuration settings for the backend, pulled from environment variables.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the BackendConfiguration entity. Usually a single, fixed ID.",
+          "format": "uuid"
+        },
+        "firebaseStorageBucket": {
+          "type": "string",
+          "description": "The name of the Firebase Cloud Storage bucket."
+        },
+        "googleCalendarId": {
+          "type": "string",
+          "description": "The Google Calendar ID for appointment scheduling."
+        },
+        "notificationEmail": {
+          "type": "string",
+          "description": "The email address used for sending notifications.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "firebaseStorageBucket"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Path-based ownership enforced by security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/backend_configuration/{backendConfigurationId}",
+        "definition": {
+          "entityName": "BackendConfiguration",
+          "schema": {
+            "$ref": "#/backend/entities/BackendConfiguration"
+          },
+          "description": "Stores backend configuration settings.  Single document for global configuration.",
+          "params": [
+            {
+              "name": "backendConfigurationId",
+              "description": "The unique identifier for the backend configuration."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointments for each user. Path-based ownership enforced by security rules. Includes denormalized `officeId` and `serviceId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "appointmentId",
+              "description": "The unique identifier for the appointment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/offices/{officeId}",
+        "definition": {
+          "entityName": "Office",
+          "schema": {
+            "$ref": "#/backend/entities/Office"
+          },
+          "description": "Stores office information.",
+          "params": [
+            {
+              "name": "officeId",
+              "description": "The unique identifier for the office."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/offices/{officeId}/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Stores services offered by each office. Includes denormalized `officeId`.",
+          "params": [
+            {
+              "name": "officeId",
+              "description": "The unique identifier for the office."
+            },
+            {
+              "name": "serviceId",
+              "description": "The unique identifier for the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/offices/{officeId}/services/{serviceId}/document_requirements/{documentRequirementId}",
+        "definition": {
+          "entityName": "DocumentRequirement",
+          "schema": {
+            "$ref": "#/backend/entities/DocumentRequirement"
+          },
+          "description": "Stores document requirements for each service. Includes denormalized `officeId` and `serviceId`.",
+          "params": [
+            {
+              "name": "officeId",
+              "description": "The unique identifier for the office."
+            },
+            {
+              "name": "serviceId",
+              "description": "The unique identifier for the service."
+            },
+            {
+              "name": "documentRequirementId",
+              "description": "The unique identifier for the document requirement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/request_records/{requestRecordId}",
+        "definition": {
+          "entityName": "RequestRecord",
+          "schema": {
+            "$ref": "#/backend/entities/RequestRecord"
+          },
+          "description": "Stores request records for each user. Path-based ownership enforced by security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "requestRecordId",
+              "description": "The unique identifier for the request record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to follow best practices for security, scalability, and debuggability, particularly focusing on Authorization Independence.  \n\nUsers: User data is stored in `/users/{userId}`. This path-based ownership is the simplest and most secure way to manage private user data.\n\nBackend Configuration: The backend configuration is stored in a singleton document at `/backend_configuration/{backendConfigurationId}`. There will be only one document of this type, this is useful for storing the connection data for external resources, such as the Google Calendar Id or the Firebase Storage Bucket name.\n\nAppointments: Appointments are stored under `/users/{userId}/appointments/{appointmentId}` to leverage path-based ownership.  This ensures only the user can access their appointments. The `officeId` and `serviceId` are stored in the appointment document, avoiding the need for `get()` calls in security rules.\n\nOffices and Services:  Offices are stored in the `/offices/{officeId}` collection and services in `/offices/{officeId}/services/{serviceId}`. Document Requirements are stored in `/offices/{officeId}/services/{serviceId}/document_requirements/{documentRequirementId}`.  Since there are no specific authorization requirements beyond standard CRUD operations (which can be limited to admins via a separate `/roles_admin/{uid}` check), this structure is sufficient. If more complex authorization is needed, consider adding a `members` map to the office documents and denormalizing it to the service and document requirement documents.\n\nRequest Records: Request records are stored under `/users/{userId}/request_records/{requestRecordId}`. This enables simple and secure rules based on user ownership.\n\nAuthorization Independence: Authorization Independence is achieved through path-based ownership for user-related data (users, appointments, request records) and denormalization for collaborative data (if needed, `members` map on office to services and document requirements).  This eliminates the need for `get()` calls in security rules, ensuring atomic operations.\n\nQAPs Support: Segregation is used to ensure secure `list` operations.  User-owned data is stored under the `/users/{userId}` path, ensuring that listing operations are always scoped to a single user.  If collaborative data authorization becomes more complex for offices/services, membership maps should be used in conjunction with structural segregation.\n\nBy adhering to these principles, the proposed Firestore structure provides a solid foundation for the application, enabling secure and efficient data management."
+  }
+}

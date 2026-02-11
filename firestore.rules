@@ -1,0 +1,178 @@
+/**
+ * Core Philosophy: This ruleset implements a hybrid security model. It enforces a
+ * strict user-ownership model for all private user data, ensuring users can only
+ * access their own information. It treats organizational data (like offices and
+ * services) as public-readable but centrally managed, disabling all client-side
+ * writes to prevent unauthorized modification.
+ *
+ * Data Structure: User-specific data (profiles, appointments, request records) is
+ * nested under the `/users/{userId}` path, creating a secure data silo for each
+ * user. Publicly accessible data (offices, services) is stored in top-level
+ * collections, allowing for efficient global queries. A special top-level
+ * collection, `/backend_configuration`, stores read-only global settings for the app.
+ *
+ * Key Security Decisions:
+ * - User Isolation: A user can NEVER see, edit, or even know about another user's
+ *   private data. All access to paths under `/users/{userId}` is gated by an
+ *   ownership check.
+ * - User Enumeration Disabled: Listing the top-level `/users` collection is
+ *   explicitly forbidden to protect user privacy and prevent data scraping.
+ * - Secure Organizational Data: Data in `/offices` and its subcollections is
+ *   publicly readable by anyone, but all write operations are disabled. This
+ *   assumes this data is managed by a trusted backend admin process, not by
+ *   end-users.
+ * - Configuration Protection: The `/backend_configuration` collection is readable
+ *   by any authenticated user but is completely locked down from all client writes.
+ *
+ * Denormalization for Authorization: This ruleset relies on the structural
+ * separation of data. By placing all of a user's private documents within a
+ * subcollection under their own user ID (e.g., `/users/{userId}/appointments`),
+ * authorization becomes a simple and fast check against the path's `{userId}`
+ * wildcard. This completely avoids slow and costly `get()` calls in security rules.
+ *
+ * Structural Segregation: The separation between the private `/users/{userId}`
+ * tree and the public `/offices` collection is a core design choice. This
+ * allows for safe and performant public `list` operations on offices and services
+ * without any risk of exposing private user data.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for common authorization logic
+    // ------------------------------------------------
+    
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Confirms that a document already exists. Used to protect update/delete operations.
+     */
+    function isExistingDoc() {
+      return resource != null;
+    }
+
+    /**
+     * A composite check for update/delete operations on user-owned documents.
+     * Ensures the user is the owner AND the document actually exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && isExistingDoc();
+    }
+
+    // Collection Rules
+    // ------------------------------------------------
+
+    /**
+     * @description A user can create their own profile, and read/update it. They cannot delete it.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user with uid 'user123' creating their own document at `/users/user123`.
+     * @deny (get) An authenticated user with uid 'user456' trying to read `/users/user123`.
+     * @deny (list) Any user trying to list all documents in the `/users` collection.
+     * @principle Enforces self-creation and strict data ownership. Prevents user enumeration.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+
+      /**
+       * @description A user has full create, read, update, and delete access to their own appointments.
+       * @path /users/{userId}/appointments/{appointmentId}
+       * @allow (create) A user with uid 'user123' creating a new appointment at `/users/user123/appointments/appt-abc`.
+       * @deny (update) A user with uid 'user456' trying to modify an appointment at `/users/user123/appointments/appt-abc`.
+       * @principle Restricts access to a user's own data tree (path-based ownership).
+       */
+      match /appointments/{appointmentId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description A user has full create, read, update, and delete access to their own request records.
+       * @path /users/{userId}/request_records/{requestRecordId}
+       * @allow (list) A user with uid 'user123' listing all documents at `/users/user123/request_records`.
+       * @deny (get) A user with uid 'user456' trying to read a document at `/users/user123/request_records/req-abc`.
+       * @principle Restricts access to a user's own data tree (path-based ownership).
+       */
+      match /request_records/{requestRecordId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Authenticated users can read the global backend configuration, but no client can ever write to it.
+     * @path /backend_configuration/{backendConfigurationId}
+     * @allow (get) Any authenticated user reading the configuration document.
+     * @deny (create) Any user attempting to create a new configuration document.
+     * @principle Protects critical backend configuration from any client-side modification.
+     */
+    match /backend_configuration/{backendConfigurationId} {
+      allow get, list: if isSignedIn();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Office data is public for all users to read. Writes are disabled for clients.
+     * @path /offices/{officeId}
+     * @allow (list) Any client, authenticated or not, listing all offices.
+     * @deny (create) Any client attempting to create a new office.
+     * @principle Secures organizational data by making it read-only for clients, assuming it's managed by an admin backend.
+     */
+    match /offices/{officeId} {
+      allow get, list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      /**
+       * @description Service data is public for all users to read. Writes are disabled for clients.
+       * @path /offices/{officeId}/services/{serviceId}
+       * @allow (get) Any client reading a service document, e.g., `/offices/main/services/passport`.
+       * @deny (update) Any client attempting to modify a service.
+       * @principle Secures organizational data by making it read-only for clients.
+       */
+      match /services/{serviceId} {
+        allow get, list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+
+        /**
+         * @description Document requirements are public for all users to read. Writes are disabled for clients.
+         * @path /offices/{officeId}/services/{serviceId}/document_requirements/{documentRequirementId}
+         * @allow (get) Any client reading a document requirement.
+         * @deny (delete) Any client attempting to delete a document requirement.
+         * @principle Secures organizational data by making it read-only for clients.
+         */
+        match /document_requirements/{documentRequirementId} {
+          allow get, list: if true;
+          allow create: if false;
+          allow update: if false;
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}
