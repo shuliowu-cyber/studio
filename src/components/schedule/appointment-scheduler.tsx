@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -5,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Office, Service, offices } from "@/lib/data";
+import { Office, Service, offices, mockAvailability } from "@/lib/data";
 import { ArrowLeft, ArrowRight, Check, CheckCircle, FileText, List, Loader2, User, Building, Calendar as CalendarIcon, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, isSameDay, parseISO } from "date-fns";
 
 type Step = "login" | "details" | "date" | "confirm";
 
@@ -32,6 +33,10 @@ export function AppointmentScheduler() {
     const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
     const { toast } = useToast();
+
+    // Use mock availability data
+    const unavailableDates = mockAvailability.unavailableDates.map(d => parseISO(d));
+    const timeSlots = mockAvailability.timeSlots;
 
     const handleGoogleLogin = () => {
         setIsLoggingIn(true);
@@ -69,8 +74,6 @@ export function AppointmentScheduler() {
         setSelectedTime(null);
     }
     
-    const timeSlots = ["09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM", "03:00 PM"];
-
     const renderStep = () => {
         switch (step) {
             case "login":
@@ -147,22 +150,27 @@ export function AppointmentScheduler() {
                                 mode="single"
                                 selected={selectedDate}
                                 onSelect={setSelectedDate}
-                                disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
+                                disabled={(date) => 
+                                    date < new Date(new Date().setHours(0,0,0,0)) ||
+                                    unavailableDates.some(unavailableDate => isSameDay(date, unavailableDate))
+                                }
                                 className="rounded-md border"
                             />
                             <div className="flex-1 space-y-4">
-                                <h3 className="font-medium">Available Time Slots</h3>
+                                <h3 className="font-medium">Available Time Slots for {selectedDate ? format(selectedDate, 'PPP') : '...'}</h3>
                                 <div className="grid grid-cols-2 gap-2">
                                     {timeSlots.map(time => (
                                         <Button 
                                             key={time} 
                                             variant={selectedTime === time ? 'default' : 'outline'}
                                             onClick={() => setSelectedTime(time)}
+                                            disabled={!selectedDate}
                                         >
                                             {time}
                                         </Button>
                                     ))}
                                 </div>
+                                {!selectedDate && <p className="text-sm text-muted-foreground">Please select a date to see time slots.</p>}
                             </div>
                         </CardContent>
                     </Card>

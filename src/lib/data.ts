@@ -1,3 +1,4 @@
+
 export type Office = {
   id: string;
   name: string;
@@ -150,3 +151,14 @@ export const pickupEvents: PickupEvent[] = [
     { date: '2026-02-16', text: 'FULL-5 - Stud', status: 'pending' },
     { date: '2026-02-16', text: 'FULL-6 - Stud', status: 'pending' },
 ];
+
+// Mock data for appointment availability, to be replaced by Firestore.
+export const mockAvailability = {
+    unavailableDates: [
+        '2026-02-17', // Example holiday
+        '2026-02-24', // Example maintenance day
+        '2026-02-25', // Example another closed day
+    ],
+    timeSlots: ["09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM"],
+    maxAppointmentsPerSlot: 5, 
+};

@@ -16,6 +16,7 @@ import { PickupCalendar } from "./pickup-calendar";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
+import { AvailabilityManager } from "./availability-manager";
 
 type Record = {
     id: number;
@@ -160,79 +161,86 @@ export function AdminDashboard() {
     
     return (
         <div className="mt-8 space-y-8">
-            <PickupCalendar />
             <div>
-                <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-                <Tabs defaultValue="active">
-                    <div className="flex justify-between items-center mb-4">
-                        <TabsList>
-                            <TabsTrigger value="active">Active</TabsTrigger>
-                            <TabsTrigger value="archived">Archived</TabsTrigger>
-                        </TabsList>
-                        <div className="flex gap-2 items-center">
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input 
-                                    placeholder="Search..." 
-                                    className="pl-10"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
+                <PickupCalendar />
+                <div className="mt-8">
+                    <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+                    <Tabs defaultValue="active">
+                        <div className="flex justify-between items-center mb-4">
+                            <TabsList>
+                                <TabsTrigger value="active">Active</TabsTrigger>
+                                <TabsTrigger value="archived">Archived</TabsTrigger>
+                            </TabsList>
+                            <div className="flex gap-2 items-center">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input 
+                                        placeholder="Search..." 
+                                        className="pl-10"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </div>
+                                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-[800px]">
+                                        <DialogHeader>
+                                            <DialogTitle>Add New Tracked Document</DialogTitle>
+                                            <DialogDescription>
+                                                Reference the Google Calendar for availability and fill in the form to add a new document.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid md:grid-cols-2 gap-8 py-4">
+                                            <div className="space-y-4">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="doc-number">Document Number</Label>
+                                                    <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="student-name">Student Name</Label>
+                                                    <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label>Scheduled Pickup Date</Label>
+                                                    <Calendar
+                                                        mode="single"
+                                                        selected={newScheduledDate}
+                                                        onSelect={setNewScheduledDate}
+                                                        className="rounded-md border"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <Label className="mb-2">Team Calendar</Label>
+                                                <div className="flex-grow rounded-md border overflow-hidden">
+                                                    <iframe
+                                                        src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FManila&bgcolor=%23ffffff&src=ZW4ucGhpbGlwcGluZXMjaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%2309d67a"
+                                                        style={{ border: 0 }}
+                                                        width="100%"
+                                                        height="100%"
+                                                    ></iframe>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <DialogFooter>
+                                            <Button onClick={() => setIsAddDialogOpen(false)} variant="outline">Cancel</Button>
+                                            <Button onClick={handleAddRecord}>Add Document</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </div>
-                            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                                <DialogTrigger asChild>
-                                    <Button><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-[800px]">
-                                    <DialogHeader>
-                                        <DialogTitle>Add New Tracked Document</DialogTitle>
-                                        <DialogDescription>
-                                            Reference the Google Calendar for availability and fill in the form to add a new document.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="grid md:grid-cols-2 gap-8 py-4">
-                                        <div className="space-y-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="doc-number">Document Number</Label>
-                                                <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="student-name">Student Name</Label>
-                                                <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label>Scheduled Pickup Date</Label>
-                                                <Calendar
-                                                    mode="single"
-                                                    selected={newScheduledDate}
-                                                    onSelect={setNewScheduledDate}
-                                                    className="rounded-md border"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="flex flex-col">
-                                            <Label className="mb-2">Team Calendar</Label>
-                                            <div className="flex-grow rounded-md border overflow-hidden">
-                                                <iframe
-                                                    src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FManila&bgcolor=%23ffffff&src=ZW4ucGhpbGlwcGluZXMjaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%2309d67a"
-                                                    style={{ border: 0 }}
-                                                    width="100%"
-                                                    height="100%"
-                                                ></iframe>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button onClick={() => setIsAddDialogOpen(false)} variant="outline">Cancel</Button>
-                                        <Button onClick={handleAddRecord}>Add Document</Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
                         </div>
-                    </div>
-                    <TabsContent value="active">{renderTable(true)}</TabsContent>
-                    <TabsContent value="archived">{renderTable(false)}</TabsContent>
-                </Tabs>
+                        <TabsContent value="active">{renderTable(true)}</TabsContent>
+                        <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                    </Tabs>
+                </div>
+            </div>
+
+            <div className="mt-12">
+                <h2 className="text-2xl font-bold font-headline mb-4">Appointment Availability</h2>
+                <AvailabilityManager />
             </div>
         </div>
     );
