@@ -19,26 +19,27 @@ export default function Home() {
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section */}
-      <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center">
-            <div className="space-y-4">
-              <h1 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                SA MAHABANG PILA, LINGAP ANG PAG-ASA!
-              </h1>
-              <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                LINGAP bridges the gap between clients and government—making appointments simpler, documents faster to track, and public service closer to Bulaneños.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 min-[400px]:flex-row">
-              <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
-                Get started
-              </Button>
+      {!showSections && (
+        <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+              <div className="space-y-4">
+                <h1 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+                  SA MAHABANG PILA, LINGAP ANG PAG-ASA!
+                </h1>
+                <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                  LINGAP bridges the gap between clients and government—making appointments simpler, documents faster to track, and public service closer to Bulaneños.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 min-[400px]:flex-row">
+                <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
+                  Get started
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {showSections && (
         <>
