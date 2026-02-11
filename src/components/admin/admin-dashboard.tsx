@@ -12,6 +12,7 @@ import { adminRecords as initialRecords } from "@/lib/data";
 import { ArrowUpDown, Search, Plus, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PickupCalendar } from "./pickup-calendar";
+import { format } from "date-fns";
 
 type Record = {
     id: number;
@@ -33,6 +34,32 @@ export function AdminDashboard() {
         record.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const createGoogleCalendarLink = (record: Record) => {
+        const eventDate = new Date(record.scheduledDate);
+        if (isNaN(eventDate.getTime())) {
+            return "#";
+        }
+
+        const startDateTime = new Date(eventDate);
+        startDateTime.setHours(9, 0, 0, 0);
+        
+        const endDateTime = new Date(eventDate);
+        endDateTime.setHours(10, 0, 0, 0);
+
+        const toGoogleFormat = (date: Date) => format(date, "yyyyMMdd'T'HHmmss");
+
+        const dates = `${toGoogleFormat(startDateTime)}/${toGoogleFormat(endDateTime)}`;
+        
+        const params = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: `Document Pickup: ${record.studentName} (${record.documentNumber})`,
+            details: `Scheduled pickup for document with reference number: ${record.documentNumber}.`,
+            dates: dates,
+        });
+
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    };
 
     const renderTable = (isActive: boolean) => {
         const tableRecords = filteredRecords.filter(r => {
@@ -82,7 +109,7 @@ export function AdminDashboard() {
                                     </TableCell>
                                     <TableCell>
                                         {record.scheduledDate}
-                                        <div><a href="#" className="text-sm text-primary underline">View in Google Calendar</a></div>
+                                        <div><a href={createGoogleCalendarLink(record)} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">View in Google Calendar</a></div>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {record.status === 'Pending' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Ready for Pickup')}>Ready for Pickup</Button>}
