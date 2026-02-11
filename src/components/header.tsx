@@ -17,7 +17,26 @@ export default function Header() {
     setIsMounted(true);
   }, []);
 
-  const isAdminPage = isMounted && pathname.startsWith('/admin');
+  if (!isMounted) {
+    return (
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 items-center">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center space-x-2">
+              <Mountain className="h-6 w-6" />
+              <span className="font-bold sm:inline-block">
+                LINGAP
+              </span>
+            </Link>
+          </div>
+          <div className="flex-1" />
+          <div className="flex items-center justify-end gap-4" />
+        </div>
+      </header>
+    );
+  }
+
+  const isAdminPage = pathname.startsWith('/admin');
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
