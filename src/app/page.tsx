@@ -13,7 +13,7 @@ export default function Home() {
               <h1 className="text-5xl font-bold tracking-tighter sm:text-7xl xl:text-8xl/none font-headline">
                 Streamlining Public Service for You
               </h1>
-              <p className="max-w-[600px] text-muted-foreground md:text-xl">
+              <p className="mx-auto max-w-[600px] text-muted-foreground md:text-xl">
                 LINGAP is your one-stop portal for local government services. Track your documents and schedule appointments with ease.
               </p>
             </div>
@@ -39,7 +39,7 @@ export default function Home() {
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-2">
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">How It Works</h2>
-              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+              <p className="mx-auto max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
                 Accessing government services has never been this simple. Our platform is designed to be intuitive and user-friendly.
               </p>
             </div>
