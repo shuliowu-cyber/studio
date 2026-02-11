@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -21,7 +22,7 @@ const eventsByDate = allEvents.reduce((acc, event) => {
 
 function CustomDay({ date, displayMonth }: DayProps) {
     if (!isValid(date)) {
-        return <div className="h-full w-full" />;
+        return <></>;
     }
     const formattedDate = format(date, 'yyyy-MM-dd');
     const dayEvents = eventsByDate[formattedDate] || [];
