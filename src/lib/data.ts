@@ -95,25 +95,36 @@ export const documentStatuses: Record<string, { status: string; updates: { date:
 export const adminRecords = [
     {
         id: 1,
+        documentNumber: "T-12345",
         studentName: "Juan Dela Cruz",
         scheduledDate: "February 13th, 2026",
-        status: "Pending"
+        status: "Ready for Pickup"
     },
     {
         id: 2,
+        documentNumber: "REF-67890",
         studentName: "Maria Clara",
         scheduledDate: "February 13th, 2026",
         status: "Pending"
     },
     {
         id: 3,
+        documentNumber: "TRK-11223",
         studentName: "Jose Rizal",
         scheduledDate: "February 14th, 2026",
         status: "Ready for Pickup"
     },
     {
         id: 4,
+        documentNumber: "T-54321",
         studentName: "Andres Bonifacio",
+        scheduledDate: "February 14th, 2026",
+        status: "Pending"
+    },
+    {
+        id: 5,
+        documentNumber: "ARC-001",
+        studentName: "Apolinario Mabini",
         scheduledDate: "February 10th, 2026",
         status: "Archived"
     }

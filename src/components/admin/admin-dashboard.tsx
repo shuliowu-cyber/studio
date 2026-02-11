@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 type Record = {
     id: number;
+    documentNumber: string;
     studentName: string;
     scheduledDate: string;
     status: "Pending" | "Ready for Pickup" | "Archived";
@@ -28,7 +29,8 @@ export function AdminDashboard() {
     }
 
     const filteredRecords = records.filter(record => 
-        record.studentName.toLowerCase().includes(searchTerm.toLowerCase())
+        record.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const renderTable = (isActive: boolean) => {
@@ -45,6 +47,9 @@ export function AdminDashboard() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead className="w-[150px]">
+                                    <Button variant="ghost">Document Number <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
                                 <TableHead className="w-[250px]">
                                     <Button variant="ghost">Student Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
@@ -60,6 +65,7 @@ export function AdminDashboard() {
                         <TableBody>
                             {tableRecords.length > 0 ? tableRecords.map(record => (
                                 <TableRow key={record.id}>
+                                    <TableCell className="font-medium">{record.documentNumber}</TableCell>
                                     <TableCell className="font-medium">{record.studentName}</TableCell>
                                     <TableCell>
                                         <Badge 
@@ -84,7 +90,7 @@ export function AdminDashboard() {
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">No records found.</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">No records found.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
