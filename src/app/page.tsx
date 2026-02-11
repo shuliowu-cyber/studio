@@ -43,18 +43,21 @@ export default function Home() {
             <div className="container mx-auto px-4 md:px-6">
               <div className="flex flex-col items-center justify-center space-y-4 text-center">
                 <div className="space-y-6">
-                  <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">About LINGAP</h2>
-                  <p className="mx-auto max-w-[900px] text-primary font-semibold md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    <div className="space-y-3">
+                        <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl font-headline">About LINGAP</h2>
+                        <div className="mx-auto w-24 h-1.5 bg-primary"></div>
+                    </div>
+                    <p className="mx-auto max-w-[900px] text-foreground font-semibold md:text-xl">
                     Your Bridge to Better Public Service
-                  </p>
-                  <div className="mx-auto max-w-[900px] text-muted-foreground space-y-4 md:text-lg text-justify">
+                    </p>
+                    <div className="mx-auto max-w-[900px] text-muted-foreground space-y-4 md:text-lg text-justify">
                     <p>
                       LINGAP (which means "to care for" in Filipino) is a digital platform designed to bridge the gap between the citizens of Bulan and their local government. We believe that accessing public services should be simple, transparent, and respectful of your time.
                     </p>
                     <p>
                       Our mission is to empower every Bulaneño by providing a one-stop shop for essential services. From booking appointments for financial assistance to tracking the status of your important documents, LINGAP is here to make your life easier. We are committed to serving you with the care and efficiency you deserve.
                     </p>
-                  </div>
+                    </div>
                 </div>
               </div>
             </div>
