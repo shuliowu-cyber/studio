@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu, Mountain, LogOut, Settings, User } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export default function Header() {
   const pathname = usePathname();
@@ -15,25 +15,21 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 items-center">
-        <Link href="/" className="mr-6 flex items-center space-x-2">
-          <Mountain className="h-6 w-6" />
-          <span className="font-bold sm:inline-block">
-            LINGAP
-          </span>
-        </Link>
-        
-        <div className="flex-1" />
-
-        <div className="flex items-center justify-end gap-4">
-          {isAdminPage ? (
+        <div className="flex items-center gap-4">
+          <Link href="/" className="flex items-center space-x-2">
+            <Mountain className="h-6 w-6" />
+            <span className="font-bold sm:inline-block">
+              LINGAP
+            </span>
+          </Link>
+          {isAdminPage && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Avatar className="h-9 w-9 cursor-pointer">
-                  <AvatarImage src="https://picsum.photos/seed/admin-avatar/100/100" data-ai-hint="abstract avatar" />
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="start">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>
@@ -53,7 +49,13 @@ export default function Header() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
+          )}
+        </div>
+        
+        <div className="flex-1" />
+
+        <div className="flex items-center justify-end gap-4">
+          {!isAdminPage && (
             <>
               <nav className="hidden md:flex gap-6 text-sm font-medium">
                 <Link
