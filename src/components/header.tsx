@@ -21,21 +21,10 @@ export default function Header() {
   const isAdminPage = isClient && pathname.startsWith('/admin');
 
   return (
-    <header className={cn(
-      "sticky top-0 z-50 w-full border-b shadow-lg",
-      isAdminPage ? "bg-gradient-to-r from-gray-900 to-gray-800 text-white" : "bg-gradient-to-r from-primary to-accent text-primary-foreground"
-    )}>
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
         <div className="mr-6 flex items-center gap-4">
-          <Link href="/" className="flex items-center space-x-2">
-            <HeartHandshake className="h-7 w-7" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
-            <span className="font-bold sm:inline-block text-lg" style={{ textShadow: "0 2px 5px rgba(0,0,0,0.3)" }}>
-              LINGAP
-            </span>
-          </Link>
-        </div>
-
-        {isAdminPage && (
+          {isAdminPage && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Avatar className="h-9 w-9 cursor-pointer">
@@ -46,23 +35,30 @@ export default function Header() {
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
-                <User />
+                <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <Settings />
+                <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/admin-login">
-                  <LogOut />
+                  <LogOut className="mr-2 h-4 w-4" />
                   <span>Log out</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+          )}
+          <Link href="/" className="flex items-center space-x-2">
+            <HeartHandshake className="h-7 w-7 text-primary" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
+            <span className="font-bold sm:inline-block text-lg" style={{ textShadow: "0 2px 5px rgba(0,0,0,0.3)" }}>
+              LINGAP
+            </span>
+          </Link>
+        </div>
         
         <div className="flex-1" />
 
@@ -72,20 +68,20 @@ export default function Header() {
               <nav className="hidden md:flex gap-6 text-sm font-medium">
                 <Link
                   href="/schedule"
-                  className="transition-colors hover:text-white/80"
+                  className="transition-colors hover:text-muted-foreground"
                 >
                   Schedule
                 </Link>
                 <Link
                   href="/tracker"
-                  className="transition-colors hover:text-white/80"
+                  className="transition-colors hover:text-muted-foreground"
                 >
                   Tracker
                 </Link>
               </nav>
               <Sheet>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="md:hidden hover:bg-white/10">
+                  <Button variant="ghost" size="icon" className="md:hidden">
                     <Menu className="h-5 w-5" />
                     <span className="sr-only">Toggle Menu</span>
                   </Button>
