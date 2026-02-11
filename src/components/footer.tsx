@@ -12,11 +12,7 @@ export default function Footer() {
   return (
     <footer className="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
-        <div className="grid gap-8 md:grid-cols-4">
-          <div className="footer-column">
-            <h3 className="text-lg font-bold mb-4 text-white">About LINGAP</h3>
-            <p className="text-gray-400">Connecting clients with government services through compassion and efficiency.</p>
-          </div>
+        <div className="grid gap-8 md:grid-cols-3">
           <div className="footer-column">
             <h3 className="text-lg font-bold mb-4 text-white">Quick Links</h3>
             <ul className="space-y-2">
