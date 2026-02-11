@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, FileText, ChevronLeft, Loader2 } from 'lucide-react';
+import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, FileText, ChevronLeft, Loader2, Landmark, HandCoins, Stethoscope, Gavel, HardHat } from 'lucide-react';
 // import { initializeApp } from 'firebase/app';
 // import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 // Firebase is commented out as it requires setup. The provided config had placeholders.
 // To enable, please configure firebase and uncomment the related code.
@@ -26,7 +27,6 @@ import { useToast } from '@/hooks/use-toast';
 // const app = initializeApp(firebaseConfig);
 // const db = getFirestore(app);
 
-// Mock data for offices, services, and requirements
 const officeData = {
   "Mayor's Office": {
     services: [
@@ -34,18 +34,54 @@ const officeData = {
       { name: "Complaint Desk", requirements: ["Affidavit of Complaint", "Valid ID"] }
     ]
   },
-  "Civil Registrar": {
+  "Municipal Civil Registrar Office": {
     services: [
       { name: "Birth Certificate", requirements: ["Valid ID", "Affidavit of Delay"] },
       { name: "Marriage Certificate", requirements: ["Valid ID", "Marriage Contract"] }
     ]
+  },
+  "Municipal Social Welfare & Development": {
+      services: [
+          { name: "Financial Assistance", requirements: ["Valid ID", "Proof of Income"] },
+          { name: "Senior Citizen ID", requirements: ["Valid ID", "Birth Certificate"] }
+      ]
+  },
+  "Municipal Health Office": {
+      services: [
+          { name: "Medical Consultation", requirements: ["Valid ID"] },
+          { name: "Vaccination", requirements: ["Valid ID", "Vaccination Card"] }
+      ]
+  },
+  "Municipal Planning & Development": {
+      services: [
+          { name: "Zoning Clearance", requirements: ["Land Title", "Tax Declaration"] },
+          { name: "Development Permit", requirements: ["Building Plans", "Valid ID"] }
+      ]
+  },
+  "Engineering Office": {
+      services: [
+          { name: "Building Permit", requirements: ["Architectural Plans", "Structural Plans"] },
+          { name: "Occupancy Permit", requirements: ["Certificate of Completion", "Valid ID"] }
+      ]
   }
 };
 
-// Mock Google Calendar slots
+const offices = [
+    { name: "Mayor's Office", icon: Landmark, description: "Office of the Municipal Mayor for executive concerns and municipal governance.", hours: "Monday - Friday: 8:00 AM - 5:00 PM" },
+    { name: "Municipal Civil Registrar Office", icon: FileText, description: "For birth, marriage, and death certificate applications and registrations.", hours: "Monday - Friday: 8:00 AM - 5:00 PM" },
+    { name: "Municipal Social Welfare & Development", icon: HandCoins, description: "Social services, financial assistance, and community development programs.", hours: "Monday - Friday: 8:00 AM - 5:00 PM" },
+    { name: "Municipal Health Office", icon: Stethoscope, description: "Health services, medical consultations, and public health programs.", hours: "Monday - Friday: 8:00 AM - 5:00 PM", hours_extra: "Emergency: 24/7" },
+    { name: "Municipal Planning & Development", icon: Gavel, description: "Zoning, land use planning, and development permits and clearances.", hours: "Monday - Friday: 8:00 AM - 5:00 PM" },
+    { name: "Engineering Office", icon: HardHat, description: "Infrastructure projects, building permits, and engineering services.", hours: "Monday - Friday: 8:00 AM - 5:00 PM" },
+];
+
 const mockSlots = {
   "Mayor's Office": ["2025-03-20 09:00", "2025-03-20 10:00", "2025-03-21 09:00"],
-  "Civil Registrar": ["2025-03-22 13:00", "2025-03-22 14:00", "2025-03-23 09:00"]
+  "Municipal Civil Registrar Office": ["2025-03-22 13:00", "2025-03-22 14:00", "2025-03-23 09:00"],
+  "Municipal Social Welfare & Development": ["2025-03-24 09:00", "2025-03-24 10:00"],
+  "Municipal Health Office": ["2025-03-25 09:00", "2025-03-25 10:00"],
+  "Municipal Planning & Development": ["2025-03-26 09:00", "2025-03-26 10:00"],
+  "Engineering Office": ["2025-03-27 09:00", "2025-03-27 10:00"],
 };
 
 type Step = 'onboarding' | 'appointment' | 'confirmation';
@@ -199,7 +235,7 @@ export function AppointmentScheduler() {
             <CardContent className="space-y-4 pt-6">
               <div>
                 <h3 className="text-lg font-semibold">Your Information</h3>
-                <p className="text-sm text-muted-foreground">This information will be used for your appointments</p>
+                <p className="text-sm text-muted-foreground pt-1">This information will be used for your appointments</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
@@ -232,55 +268,86 @@ export function AppointmentScheduler() {
           <Card className="w-full">
             <CardHeader>
               <CardTitle>Book Your Appointment</CardTitle>
-              <CardDescription>Step 2: Select Service and Time</CardDescription>
+              <CardDescription>Step 2: Select an Office, Service, and Time</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-8">
+
                 <div>
-                  <Label>Choose an Office</Label>
-                  <Select onValueChange={(value) => setFormData({...formData, office: value})} value={formData.office}>
-                    <SelectTrigger><SelectValue placeholder="Select Office" /></SelectTrigger>
-                    <SelectContent>
-                      {Object.keys(officeData).map(office => (<SelectItem key={office} value={office}>{office}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {formData.office && (
-                  <div>
-                    <Label>Choose a Service</Label>
-                    <Select onValueChange={(value) => setFormData({...formData, service: value})} value={formData.service}>
-                      <SelectTrigger><SelectValue placeholder="Select Service" /></SelectTrigger>
-                      <SelectContent>
-                        {availableServices.map(service => (<SelectItem key={service.name} value={service.name}>{service.name}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-                {requirements.length > 0 && (
-                  <Card className="bg-secondary/50">
-                    <CardHeader className="p-4"><CardTitle className="text-base flex items-center"><FileText className="mr-2 h-4 w-4"/>Requirements</CardTitle></CardHeader>
-                    <CardContent className="p-4 pt-0">
-                      <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                        {requirements.map((req, idx) => <li key={idx}>{req}</li>)}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-                {formData.service && availableSlots.length > 0 && (
-                  <div>
-                    <Label>Available Slots</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {availableSlots.map((slot) => (
-                        <Button key={slot} variant={formData.slot === slot ? 'default' : 'outline'} onClick={() => setFormData({...formData, slot})}>
-                          <Calendar size={16} className="mr-2" />
-                          {slot}
-                        </Button>
-                      ))}
+                    <h3 className="text-lg font-semibold mb-1">Choose an Office</h3>
+                    <p className="text-sm text-muted-foreground mb-4">Connect with the right government office for your needs.</p>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {offices.map((office) => {
+                            const Icon = office.icon;
+                            return (
+                                <Card
+                                    key={office.name}
+                                    className={cn(
+                                        "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-1",
+                                        formData.office === office.name && "ring-2 ring-primary shadow-lg"
+                                    )}
+                                    onClick={() => setFormData(prev => ({...prev, office: office.name}))}
+                                >
+                                    <CardHeader className="flex flex-row items-start gap-4 space-y-0">
+                                        <div className='bg-primary/10 p-3 rounded-lg'>
+                                            <Icon className="h-6 w-6 text-primary" />
+                                        </div>
+                                        <CardTitle className='text-base font-semibold pt-1'>{office.name}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex flex-col flex-grow pt-0">
+                                        <p className="text-sm text-muted-foreground flex-grow mb-4">{office.description}</p>
+                                        <div className="mt-auto border-t pt-3 bg-muted/50 p-3 -m-6 mt-4 rounded-b-lg">
+                                        <h4 className="font-semibold text-xs">Office Hours</h4>
+                                        <p className="text-xs text-muted-foreground">{office.hours}</p>
+                                        {office.hours_extra && <p className="text-xs text-muted-foreground">{office.hours_extra}</p>}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
                     </div>
+                </div>
+
+                {formData.office && (
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Choose a Service for <span className='font-semibold text-primary'>{formData.office}</span></Label>
+                      <Select onValueChange={(value) => setFormData({...formData, service: value})} value={formData.service}>
+                        <SelectTrigger><SelectValue placeholder="Select Service" /></SelectTrigger>
+                        <SelectContent>
+                          {availableServices.map(service => (<SelectItem key={service.name} value={service.name}>{service.name}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    {requirements.length > 0 && (
+                      <Card className="bg-secondary/50">
+                        <CardHeader className="p-4"><CardTitle className="text-base flex items-center"><FileText className="mr-2 h-4 w-4"/>Requirements</CardTitle></CardHeader>
+                        <CardContent className="p-4 pt-0">
+                          <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                            {requirements.map((req, idx) => <li key={idx}>{req}</li>)}
+                          </ul>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {formData.service && availableSlots.length > 0 && (
+                      <div>
+                        <Label>Available Slots</Label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {availableSlots.map((slot) => (
+                            <Button key={slot} variant={formData.slot === slot ? 'default' : 'outline'} onClick={() => setFormData({...formData, slot})}>
+                              <Calendar size={16} className="mr-2" />
+                              {slot}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-              <div className="flex items-center justify-between pt-6">
+              <div className="flex items-center justify-between pt-6 mt-6 border-t">
                 <Button variant="link" onClick={() => setStep('onboarding')} className="p-0">
                   <ChevronLeft size={16} className="mr-1" /> Back
                 </Button>
