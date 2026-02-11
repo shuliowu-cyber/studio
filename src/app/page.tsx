@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-gradient-to-br from-primary via-accent to-red-600 text-primary-foreground" id="home">
+      <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-gradient-to-br from-primary via-accent to-yellow-600 text-primary-foreground" id="home">
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-4">
@@ -21,7 +21,7 @@ export default function Home() {
             <div className="flex flex-col gap-2 min-[400px]:flex-row">
               <Button asChild size="lg" variant="secondary" className="hover:-translate-y-1 transition-transform">
                 <Link href="#offices">
-                  Explore Offices
+                  Get started
                 </Link>
               </Button>
             </div>

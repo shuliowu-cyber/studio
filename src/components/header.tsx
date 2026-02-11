@@ -28,7 +28,7 @@ export default function Header() {
       <div className="container flex h-16 items-center">
         <div className="mr-6 flex items-center gap-4">
           <Link href="/" className="flex items-center space-x-2">
-            <HeartHandshake className="h-7 w-7" style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.5))" }} />
+            <HeartHandshake className="h-7 w-7" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
             <span className="font-bold sm:inline-block text-lg" style={{ textShadow: "0 2px 5px rgba(0,0,0,0.3)" }}>
               LINGAP
             </span>
