@@ -7,37 +7,38 @@ import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat, CalendarChe
 import Link from "next/link";
 
 export default function Home() {
+  const [showHero, setShowHero] = useState(true);
   const [showSections, setShowSections] = useState(false);
   const officesRef = useRef<HTMLElement>(null);
 
   const handleGetStartedClick = () => {
+    setShowHero(false);
     setShowSections(true);
-    setTimeout(() => {
-      officesRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
   };
 
   return (
     <div className="flex flex-col">
-      <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center">
-            <div className="space-y-4">
-              <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                SA MAHABANG PILA, LINGAP ANG PAG-ASA!
-              </h2>
-              <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 min-[400px]:flex-row">
-              <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
-                Get started
-              </Button>
+      {showHero && (
+        <section className="w-full py-20 md:py-32 lg:py-40 xl:py-56 bg-white text-foreground" id="home">
+          <div className="container mx-auto px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+              <div className="space-y-4">
+                <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+                  SA MAHABANG PILA, LINGAP ANG PAG-ASA!
+                </h2>
+                <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                  Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 min-[400px]:flex-row">
+                <Button size="lg" className="hover:-translate-y-1 transition-transform" onClick={handleGetStartedClick}>
+                  Get started
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {showSections && (
         <>
