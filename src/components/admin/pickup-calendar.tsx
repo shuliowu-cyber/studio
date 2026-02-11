@@ -53,7 +53,7 @@ export function PickupCalendar() {
                     dayMaxEvents={true}
                     weekends={true}
                     eventContent={renderEventContent}
-                    height="auto"
+                    height="650px"
                 />
             </Card>
         </div>
