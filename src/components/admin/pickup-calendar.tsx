@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { format, addMonths, subMonths } from 'date-fns';
+import { format, addMonths, subMonths, isValid } from 'date-fns';
 import { DayProps } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,9 @@ const eventsByDate = allEvents.reduce((acc, event) => {
 }, {} as Record<string, typeof allEvents>);
 
 function CustomDay({ date, displayMonth }: DayProps) {
+    if (!isValid(date)) {
+        return <div className="h-full w-full" />;
+    }
     const formattedDate = format(date, 'yyyy-MM-dd');
     const dayEvents = eventsByDate[formattedDate] || [];
     const isCurrentMonth = date.getMonth() === displayMonth.getMonth();
@@ -52,7 +55,7 @@ function CustomDay({ date, displayMonth }: DayProps) {
 }
 
 export function PickupCalendar() {
-    const [month, setMonth] = useState(new Date(2026, 1, 1));
+    const [month, setMonth] = useState(new Date('2026-02-01'));
 
     return (
         <div>
@@ -68,7 +71,7 @@ export function PickupCalendar() {
                          <Button variant="outline" size="icon" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight/></Button>
                          <Button variant="outline" onClick={() => setMonth(new Date())}>today</Button>
                     </div>
-                    <h3 className="text-xl font-semibold mx-auto">{format(month, 'MMMM yyyy')}</h3>
+                    <h3 className="text-xl font-semibold mx-auto">{isValid(month) ? format(month, 'MMMM yyyy') : ''}</h3>
                     <div className="flex items-center">
                         <Button variant="default" size="sm" className="rounded-r-none">month</Button>
                         <Button variant="outline" size="sm" className="rounded-l-none border-l-0">week</Button>
