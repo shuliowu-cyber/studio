@@ -16,7 +16,21 @@ export default function Header() {
         
         <div className="flex-1" />
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-4">
+          <nav className="hidden md:flex gap-6 text-sm font-medium">
+            <Link
+              href="/schedule"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Schedule
+            </Link>
+            <Link
+              href="/tracker"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Tracker
+            </Link>
+          </nav>
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
