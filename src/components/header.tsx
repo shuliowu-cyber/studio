@@ -16,12 +16,7 @@ export default function Header() {
         
         <div className="flex-1" />
 
-        <div className="flex items-center justify-end space-x-4">
-          <nav className="hidden items-center space-x-4 md:flex">
-            <Link href="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              Admin
-            </Link>
-          </nav>
+        <div className="flex items-center justify-end">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
@@ -38,8 +33,11 @@ export default function Header() {
                   <Mountain className="h-6 w-6" />
                   <span className="sr-only">LINGAP Connect</span>
                 </Link>
-                <Link href="/admin" className="text-muted-foreground hover:text-foreground">
-                  Admin
+                <Link href="/schedule" className="text-muted-foreground hover:text-foreground">
+                  Schedule
+                </Link>
+                <Link href="/tracker" className="text-muted-foreground hover:text-foreground">
+                  Tracker
                 </Link>
               </nav>
             </SheetContent>
