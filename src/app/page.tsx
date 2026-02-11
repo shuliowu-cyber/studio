@@ -28,7 +28,7 @@ export default function Home() {
                   SA MAHABANG PILA, LINGAP ANG PAG-ASA!
                 </h1>
                 <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                  LINGAP bridges the gap between clients and government—making appointments simpler, documents faster to track, and public service closer to Bulaneños.
+                  Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
                 </p>
               </div>
               <div className="flex flex-col gap-2 min-[400px]:flex-row">
