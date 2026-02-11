@@ -12,20 +12,10 @@ export default function Footer() {
   return (
     <footer className="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-8 md:grid-cols-4">
           <div className="footer-column">
-            <h3 className="text-lg font-bold mb-4 text-white">LINGAP</h3>
-            <p className="text-gray-400 mb-4">Connecting clients with government services through compassion and efficiency.</p>
-            <div className="flex space-x-4">
-              {socialLinks.map((social, index) => {
-                const Icon = social.icon;
-                return (
-                  <Link key={index} href={social.href} className="text-gray-400 hover:text-white bg-white/10 p-2 rounded-full transition-all duration-300 hover:bg-white/20 hover:-translate-y-1">
-                    <Icon className="h-5 w-5" />
-                  </Link>
-                );
-              })}
-            </div>
+            <h3 className="text-lg font-bold mb-4 text-white">About LINGAP</h3>
+            <p className="text-gray-400">Connecting clients with government services through compassion and efficiency.</p>
           </div>
           <div className="footer-column">
             <h3 className="text-lg font-bold mb-4 text-white">Quick Links</h3>
@@ -54,6 +44,19 @@ export default function Footer() {
                 <span>info@lingap-bulan.gov.ph</span>
               </li>
             </ul>
+          </div>
+          <div className="footer-column">
+            <h3 className="text-lg font-bold mb-4 text-white">Follow Us</h3>
+            <div className="flex space-x-4">
+              {socialLinks.map((social, index) => {
+                const Icon = social.icon;
+                return (
+                  <Link key={index} href={social.href} className="text-gray-400 hover:text-white bg-white/10 p-2 rounded-full transition-all duration-300 hover:bg-white/20 hover:-translate-y-1">
+                    <Icon className="h-5 w-5" />
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
         <div className="mt-8 border-t border-gray-700 pt-6 text-center text-gray-500">
