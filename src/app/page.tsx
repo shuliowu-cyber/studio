@@ -25,7 +25,7 @@ export default function Home() {
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-4">
               <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none font-headline">
-                Streamlined Public Service for Bulaneños
+                SA MAHABANG PILA, LINGAP ANG PAG-ASA!
               </h1>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
                 LINGAP bridges the gap between clients and government—making appointments simpler, documents faster to track, and public service closer to Bulaneños.
