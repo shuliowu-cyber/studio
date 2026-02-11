@@ -196,11 +196,7 @@ export function AppointmentScheduler() {
       case 'onboarding':
         return (
           <Card className="w-full">
-            <CardHeader>
-              <CardTitle>Before You Begin</CardTitle>
-              <CardDescription>Step 1: Your Information</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 pt-6">
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input id="fullName" type="text" value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} placeholder="Juan Dela Cruz"/>
