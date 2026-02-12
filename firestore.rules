@@ -122,15 +122,15 @@ service cloud.firestore {
     /**
      * @description A centralized collection to store all appointments.
      * @path /appointments/{appointmentId}
-     * @allow (create) An authenticated user can create their own appointment.
-     * @allow (read, delete) Authenticated users (admins) can read and delete any appointment.
+     * @allow (create) An authenticated user (including anonymous) can create their own appointment.
+     * @allow (read, delete) Authenticated admin users (with an email) can read and delete any appointment.
      * @deny (update) No client-side updates are allowed to prevent tampering.
      */
     match /appointments/{appointmentId} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list: if isSignedIn();
+      allow get, list: if isSignedIn() && request.auth.token.email != null;
       allow update: if false;
-      allow delete: if isSignedIn();
+      allow delete: if isSignedIn() && request.auth.token.email != null;
     }
 
     /**
@@ -190,5 +190,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

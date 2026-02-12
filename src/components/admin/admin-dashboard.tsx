@@ -20,7 +20,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
 import { collection, doc, orderBy, query, writeBatch } from "firebase/firestore";
-import { useCollection, useFirebase, useMemoFirebase, useUser, initiateAnonymousSignIn } from "@/firebase";
+import { useCollection, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
@@ -38,14 +38,8 @@ type Record = {
 
 export function AdminDashboard() {
     const { toast } = useToast();
-    const { firestore, auth } = useFirebase();
-    const { user, isUserLoading } = useUser();
-
-    useEffect(() => {
-        if (auth && !isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [user, isUserLoading, auth]);
+    const { firestore } = useFirebase();
+    const { user } = useUser();
 
     const appointmentsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
@@ -405,5 +399,3 @@ export function AdminDashboard() {
         </div>
     );
 }
-
-    
