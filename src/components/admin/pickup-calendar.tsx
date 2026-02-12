@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -15,10 +15,12 @@ import {
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { sendEmail } from '@/ai/flows/send-email-flow';
+import emailjs from '@emailjs/browser';
+import { format } from 'date-fns';
 
 export function PickupCalendar() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const [docNumber, setDocNumber] = useState('');
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
@@ -44,59 +46,52 @@ export function PickupCalendar() {
       });
       return;
     }
+    
+    setIsSending(true);
+    
+    const emailjsServiceId = 'service_tsfbjju';
+    const emailjsTemplateId = 'template_uq16akn';
+    const emailjsPublicKey = 'F-iI4VUkcLqwxOvXI';
 
+    emailjs.init(emailjsPublicKey);
+
+    const templateParams = {
+        to_email: contactInfo,
+        citizen_name: name,
+        document_number: docNumber,
+        pickup_date: format(newEventDate, 'MMMM d, yyyy'),
+        pickup_time: format(newEventDate, 'h:mm a'),
+        year: new Date().getFullYear().toString()
+    };
+    
     try {
-      const emailResult = await sendEmail({
-        to: contactInfo,
-        subject: `Pickup Notification: Your Document "${docNumber}" is Scheduled`,
-        body: `
-                    <p>Dear ${name},</p>
-                    <p>This is a notification regarding your document with reference number <strong>${docNumber}</strong>.</p>
-                    <p>It has been scheduled for pickup on:</p>
-                    <p><strong>${newEventDate.toLocaleString('en-US', {
-                      dateStyle: 'full',
-                      timeStyle: 'short',
-                    })}</strong></p>
-                    <p>Please arrive at the designated office at your scheduled time. Thank you.</p>
-                    <br/>
-                    <p>Sincerely,</p>
-                    <p>The LINGAP Team</p>
-                `,
-      });
+        await emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams);
+        
+        toast({
+            title: 'Notification Sent!',
+            description: `An email has been sent to ${contactInfo}.`,
+        });
 
-      if (emailResult.success) {
+        setIsAddDialogOpen(false);
+        setDocNumber('');
+        setName('');
+        setContactInfo('');
+        setPickupDateTime('');
+
+    } catch (error: any) {
+        console.error('Failed to send email via EmailJS:', error);
         toast({
-          title: 'Notification Sent',
-          description: `An email notification has been sent to ${contactInfo}.`,
+            title: 'An Error Occurred',
+            description: error.text || 'Could not send the email notification. Please try again.',
+            variant: 'destructive',
         });
-      } else {
-        toast({
-          title: 'Notification Failed',
-          description: `The email could not be sent. Reason: ${emailResult.message}`,
-          variant: 'destructive',
-        });
-      }
-    } catch (error) {
-      console.error('Failed to send email:', error);
-      toast({
-        title: 'An Error Occurred',
-        description: 'Could not send the email notification. Please try again.',
-        variant: 'destructive',
-      });
+    } finally {
+        setIsSending(false);
     }
-
-    setIsAddDialogOpen(false);
-    setDocNumber('');
-    setName('');
-    setContactInfo('');
-    setPickupDateTime('');
   };
 
   return (
     <div>
-      <h2 className="text-2xl font-bold font-headline mb-4">
-        Schedule Document Pickup
-      </h2>
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogTrigger asChild>
           <Button>
@@ -155,10 +150,18 @@ export function PickupCalendar() {
             <Button
               onClick={() => setIsAddDialogOpen(false)}
               variant="outline"
+              disabled={isSending}
             >
               Cancel
             </Button>
-            <Button onClick={handleAddEvent}>Sign, Save & Notify</Button>
+            <Button onClick={handleAddEvent} disabled={isSending}>
+              {isSending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="mr-2 h-4 w-4" />
+              )}
+              {isSending ? 'Sending Email...' : 'Add New Pickup Event'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
