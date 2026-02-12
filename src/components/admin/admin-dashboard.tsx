@@ -10,13 +10,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { adminRecords as initialRecords } from "@/lib/data";
-import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
+import { ArrowUpDown, Search, Plus, Check, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import dynamic from "next/dynamic";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
 import { collection, doc, orderBy, query, writeBatch } from "firebase/firestore";
@@ -88,7 +86,7 @@ export function AdminDashboard() {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [newDocNumber, setNewDocNumber] = useState("");
     const [newStudentName, setNewStudentName] = useState("");
-    const [newScheduledDate, setNewScheduledDate] = useState<Date | undefined>();
+    const [newScheduledDate, setNewScheduledDate] = useState("");
 
     const handleStatusChange = (recordId: number, newStatus: "Ready for Pickup" | "Archived") => {
         setRecords(records.map(r => r.id === recordId ? {...r, status: newStatus} : r));
@@ -96,7 +94,11 @@ export function AdminDashboard() {
 
     const handleAddRecord = () => {
         if (!newDocNumber || !newStudentName || !newScheduledDate) {
-            // Ideally, show a toast or validation message, but for now, just return.
+            toast({
+                title: "Missing Information",
+                description: "Please fill out all fields.",
+                variant: "destructive",
+            });
             return;
         }
 
@@ -104,7 +106,7 @@ export function AdminDashboard() {
             id: Date.now(), // Use timestamp for a more unique ID
             documentNumber: newDocNumber,
             studentName: newStudentName,
-            scheduledDate: format(newScheduledDate, "MMMM do, yyyy"),
+            scheduledDate: newScheduledDate,
             status: "Pending",
         };
 
@@ -113,7 +115,7 @@ export function AdminDashboard() {
         // Reset form and close dialog
         setNewDocNumber("");
         setNewStudentName("");
-        setNewScheduledDate(undefined);
+        setNewScheduledDate("");
         setIsAddDialogOpen(false);
     };
 
@@ -328,59 +330,30 @@ export function AdminDashboard() {
                                     <DialogTrigger asChild>
                                         <Button><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
                                     </DialogTrigger>
-                                    <DialogContent className="sm:max-w-[800px]">
+                                    <DialogContent className="sm:max-w-md">
                                         <DialogHeader>
                                             <DialogTitle>Add New Tracked Document</DialogTitle>
                                             <DialogDescription>
-                                                Reference the Google Calendar for availability and fill in the form to add a new document.
+                                                Fill in the form to add a new document.
                                             </DialogDescription>
                                         </DialogHeader>
-                                        <div className="grid md:grid-cols-2 gap-8 py-4">
-                                            <div className="space-y-4">
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="doc-number">Document Number</Label>
-                                                    <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="student-name">Student Name</Label>
-                                                    <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="pickup-date">Scheduled Pickup Date</Label>
-                                                     <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button
-                                                                variant={"outline"}
-                                                                className={cn(
-                                                                    "w-full justify-start text-left font-normal",
-                                                                    !newScheduledDate && "text-muted-foreground"
-                                                                )}
-                                                            >
-                                                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                                                {newScheduledDate ? format(newScheduledDate, "PPP") : <span>Pick a date</span>}
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent className="w-auto p-0">
-                                                            <Calendar
-                                                                mode="single"
-                                                                selected={newScheduledDate}
-                                                                onSelect={setNewScheduledDate}
-                                                                initialFocus
-                                                            />
-                                                        </PopoverContent>
-                                                    </Popover>
-                                                </div>
+                                        <div className="space-y-4 py-4">
+                                            <div className="space-y-2">
+                                                <Label htmlFor="doc-number">Document Number</Label>
+                                                <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
                                             </div>
-                                            <div className="flex flex-col">
-                                                <Label className="mb-2">Team Calendar</Label>
-                                                <div className="rounded-md border overflow-hidden">
-                                                    <iframe
-                                                        src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FManila&bgcolor=%23ffffff&src=ZW4ucGhpbGlwcGluZXMjaG9saWRheUBncm91cC52LmNhbGVuZGFyLmdvb2dsZS5jb20&color=%2309d67a"
-                                                        style={{ border: 0 }}
-                                                        width="100%"
-                                                        height="450"
-                                                    ></iframe>
-                                                </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="student-name">Student Name</Label>
+                                                <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="pickup-date">Scheduled Pickup Date & Time</Label>
+                                                <Input
+                                                    id="pickup-date"
+                                                    placeholder="e.g., February 28, 2026 10:00 AM"
+                                                    value={newScheduledDate}
+                                                    onChange={(e) => setNewScheduledDate(e.target.value)}
+                                                />
                                             </div>
                                         </div>
                                         <DialogFooter>
