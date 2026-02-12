@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat } from "lucide-react";
+import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -15,44 +15,45 @@ export default function Home() {
                 SA MAHABANG PILA, LINGAP ANG PAG-ASA!
               </h2>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
-                Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
+                ‘LINGAP’ is a digital platform designed to bridge the gap between the citizens of Bulan and their local government. We believe that accessing public services should be simple, transparent, and respectful of your time. Our mission is to empower every Bulaneño by providing a one-stop-shop for essential services.
               </p>
             </div>
             <div className="flex flex-col gap-2 min-[400px]:flex-row">
               <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
-                <Link href="/schedule">Get started</Link>
+                <Link href="/schedule">
+                  Get Started
+                  <ArrowRight className="h-5 w-5" />
+                </Link>
               </Button>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="w-full py-16 md:py-24 bg-muted" id="about">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="flex flex-col items-center space-y-6 text-center">
-            <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl font-headline">
+      <section className="w-full py-16 md:py-24 bg-card" id="about">
+        <div className="container mx-auto px-4 md:px-6 text-center">
+            <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline mb-4">
               About LINGAP
             </h2>
-            <div className="w-24 h-1.5 bg-primary rounded-full" />
-            <div className="max-w-3xl space-y-4">
-              <h3 className="text-2xl font-semibold sm:text-3xl">
+            <div className="w-24 h-1.5 bg-primary rounded-full mx-auto mb-8" />
+            <div className="max-w-3xl mx-auto space-y-6">
+              <h3 className="text-xl font-semibold sm:text-2xl">
                 Your Bridge to Better Public Service
               </h3>
-              <div className="space-y-4 text-foreground/90 text-lg leading-relaxed">
+              <div className="space-y-4 text-foreground/90 text-base leading-relaxed text-left">
                 <p>
-                  LINGAP (which means “to care for” in Filipino) is a digital platform designed to bridge the gap between the
+                  ‘LINGAP’ (which means “to care for” in Filipino) is a digital platform designed to bridge the gap between the
                   citizens of Bulan and their local government. We believe that accessing public services should be simple,
                   transparent, and respectful of your time.
                 </p>
                 <p>
-                  Our mission is to empower every Bulaneño by providing a one-stop shop for essential services. From
+                  Our mission is to empower every Bulaneño by providing a one-stop-shop for essential services. From
                   booking appointments for financial assistance to tracking the status of your important documents, LINGAP
                   is here to make your life easier. We are committed to serving you with the care and efficiency you deserve.
                 </p>
               </div>
             </div>
           </div>
-        </div>
       </section>
     </div>
   );
