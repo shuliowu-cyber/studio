@@ -39,7 +39,7 @@ export default function Footer() {
               {socialLinks.map((social, index) => {
                 const Icon = social.icon;
                 return (
-                  <Link key={index} href={social.href} className="text-gray-400 hover:text-white bg-gray-700/50 p-2 rounded-full transition-all duration-300 hover:bg-primary hover:-translate-y-1">
+                  <Link key={index} href={social.href} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white bg-gray-700/50 p-2 rounded-full transition-all duration-300 hover:bg-primary hover:-translate-y-1">
                     <Icon className="h-5 w-5" />
                   </Link>
                 );
