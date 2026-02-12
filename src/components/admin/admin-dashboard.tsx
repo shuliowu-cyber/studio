@@ -98,10 +98,10 @@ export function AdminDashboard() {
             
             await batch.commit();
             
-            // Step 2: Send confirmation email using EmailJS
-            const emailjsServiceId = 'service_80mqso7';
-            const emailjsTemplateId = 'template_eeeooia';
-            const emailjsPublicKey = 'F-iI4VUkcLqwxOvXI';
+            // Step 2: Send confirmation email using EmailJS with NEW credentials
+            const emailjsServiceId = 'service_o3h8cg8';
+            const emailjsTemplateId = 'template_m5ohcab';
+            const emailjsPublicKey = '93-aYvgbxAJDfCdxl';
 
             emailjs.init(emailjsPublicKey);
 
@@ -112,11 +112,8 @@ export function AdminDashboard() {
                 office: app.office,
                 service: app.service,
                 slot: app.slot,
-                phone: app.contactNumber,
                 requirements: app.requirements?.join(', '),
-                pickup_message: "Your document is now ready for pickup. Please bring valid ID and requirements to the municipal office.",
                 year: new Date().getFullYear(),
-                email: app.email
             };
 
             await emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams);
@@ -343,13 +340,12 @@ export function AdminDashboard() {
                 </div>
             </Tabs>
              <div className="mt-8">
-                 <div className='mb-4'>
-                     <h2 className="text-2xl font-bold font-headline">
-                         Schedule Document Pickup
-                     </h2>
-                     <p className='text-muted-foreground'>Manually add a pickup event and send an email notification.</p>
-                 </div>
-                 <PickupCalendar />
+                <div className="mb-4">
+                    <h2 className="text-2xl font-bold font-headline">
+                    Schedule Document Pickup
+                    </h2>
+                    <PickupCalendar />
+                </div>
              </div>
              <div className="mt-8">
                 <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
@@ -382,3 +378,4 @@ export function AdminDashboard() {
     
 
     
+

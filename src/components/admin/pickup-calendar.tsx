@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -51,7 +52,7 @@ export function PickupCalendar() {
     
     const emailjsServiceId = 'service_tsfbjju';
     const emailjsTemplateId = 'template_uq16akn';
-    const emailjsPublicKey = 'F-iI4VUkcLqwxOvXI';
+    const emailjsPublicKey = '93-aYvgbxAJDfCdxl';
 
     emailjs.init(emailjsPublicKey);
 
