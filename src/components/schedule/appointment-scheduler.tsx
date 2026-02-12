@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, HeartHandshake, HeartPulse, DraftingCompass, HardHat } from 'lucide-react';
+import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +59,7 @@ const governmentOffices = [
   {
     id: 'health',
     name: "Municipal Health Office",
-    icon: HeartPulse,
+    icon: Stethoscope,
     description: "Health services, medical consultations, and public health programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
     hotline: "(056) 555-0104",
