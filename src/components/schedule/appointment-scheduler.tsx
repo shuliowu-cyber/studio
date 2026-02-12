@@ -401,7 +401,7 @@ export function AppointmentScheduler() {
                   <Input id="contactNumber" type="tel" value={formData.contactNumber} onChange={(e) => setFormData({...formData, contactNumber: e.target.value})} placeholder="0917 123 4567"/>
                 </div>
                 <div className="flex items-center justify-between pt-4">
-                  <Button variant="outline" onClick={handleBackToHome}>
+                  <Button variant="outline" onClick={handleBackToHome} className="transition-transform hover:scale-105 active:scale-95">
                     <ChevronLeft size={16} className="mr-1" />
                     Back to Home
                   </Button>
@@ -547,7 +547,7 @@ export function AppointmentScheduler() {
                   <Download size={18} className="mr-2"/>
                   Download Form
                 </Button>
-                <Button onClick={handleBackToHome} variant="outline" className="w-full">
+                <Button onClick={handleBackToHome} variant="outline" className="w-full transition-transform hover:scale-105 active:scale-95">
                   <ChevronLeft size={18} className="mr-2"/>
                   Back to Home
                 </Button>
