@@ -67,13 +67,13 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     };
     
     return (
-        <Card className="flex flex-col">
+        <Card>
             <CardHeader>
                 <CardTitle>{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                    <div className="space-y-2">
+            <CardContent className="space-y-6 pt-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                     <div className="space-y-2">
                         <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
                         <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} />
                     </div>
@@ -92,13 +92,13 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                         </Select>
                     </div>
                 </div>
-                 <div className="space-y-2 flex flex-col items-center">
-                    <Label>Blackout Dates</Label>
+                <div className="space-y-2">
+                    <Label className='text-center block'>Blackout Dates</Label>
                     <Calendar
                         mode="multiple"
                         selected={blackoutDates}
                         onSelect={(dates) => setBlackoutDates(dates || [])}
-                        className="rounded-md border"
+                        className="rounded-md border mx-auto"
                         numberOfMonths={2}
                     />
                 </div>
