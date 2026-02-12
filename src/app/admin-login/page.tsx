@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { useFirebase, useUser } from "@/firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 
 
@@ -42,27 +42,51 @@ export default function AdminLoginPage() {
             });
             router.replace('/admin');
         } catch (error: any) {
-            let errorMessage = "An unknown error occurred.";
-            if (error.code) {
-                switch (error.code) {
-                    case 'auth/user-not-found':
-                    case 'auth/wrong-password':
-                    case 'auth/invalid-credential':
-                        errorMessage = 'Invalid email or password. Please try again.';
-                        break;
-                    case 'auth/invalid-email':
-                        errorMessage = 'Please enter a valid email address.';
-                        break;
-                    default:
-                        errorMessage = 'Failed to log in. Please try again later.';
-                        break;
+            // This error code can mean "user not found" or "wrong password".
+            if (error.code === 'auth/invalid-credential') {
+                // If it's the admin email, try to create the account on first login.
+                if (email.toLowerCase() === 'lingapadmin@gmail.com') {
+                    try {
+                        await createUserWithEmailAndPassword(auth, email, password);
+                        toast({
+                            title: "Admin Account Created",
+                            description: "Welcome! Redirecting to the dashboard.",
+                        });
+                        // The onAuthStateChanged listener in the Firebase provider will handle the redirect.
+                    } catch (creationError: any) {
+                        // This might happen if the password is too weak, etc.
+                        toast({
+                            variant: "destructive",
+                            title: "Admin Creation Failed",
+                            description: `Could not create admin account: ${creationError.message}`,
+                        });
+                    }
+                } else {
+                    // For any other user, it's just a regular failed login.
+                    toast({
+                        variant: "destructive",
+                        title: "Login Failed",
+                        description: 'Invalid email or password. Please try again.',
+                    });
                 }
+            } else {
+                let errorMessage = "An unknown error occurred.";
+                if (error.code) {
+                    switch (error.code) {
+                        case 'auth/invalid-email':
+                            errorMessage = 'Please enter a valid email address.';
+                            break;
+                        default:
+                            errorMessage = `Failed to log in: ${error.message}`;
+                            break;
+                    }
+                }
+                 toast({
+                    variant: "destructive",
+                    title: "Login Failed",
+                    description: errorMessage,
+                });
             }
-             toast({
-                variant: "destructive",
-                title: "Login Failed",
-                description: errorMessage,
-            });
         } finally {
             setIsLoading(false);
         }
