@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -436,7 +435,7 @@ export function AppointmentScheduler() {
                 )}
               </CardContent>
               <CardFooter className="flex items-center justify-between pt-6 mt-6 border-t">
-                <Button variant="link" onClick={() => setStep('officeSelection')} className="p-0">
+                <Button variant="outline" onClick={() => setStep('officeSelection')}>
                   <ChevronLeft size={16} className="mr-1" /> Back to Offices
                 </Button>
                 <Button onClick={handleSubmitAppointment} disabled={isSubmitting || !formData.slot}>
