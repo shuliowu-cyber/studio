@@ -38,9 +38,9 @@ export default function Home() {
               <h3 className="text-2xl font-semibold sm:text-3xl">
                 Your Bridge to Better Public Service
               </h3>
-              <div className="space-y-4 text-muted-foreground md:text-lg/relaxed">
+              <div className="space-y-4 text-foreground/90 text-lg leading-relaxed">
                 <p>
-                  LINGAP (which means "to care for" in Filipino) is a digital platform designed to bridge the gap between the
+                  LINGAP (which means “to care for” in Filipino) is a digital platform designed to bridge the gap between the
                   citizens of Bulan and their local government. We believe that accessing public services should be simple,
                   transparent, and respectful of your time.
                 </p>
