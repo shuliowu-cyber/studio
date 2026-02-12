@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { adminRecords as initialRecords, adminAppointmentsStore } from "@/lib/data";
-import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall, Trash2 } from "lucide-react";
+import { adminRecords as initialRecords } from "@/lib/data";
+import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
+import { collection, doc, orderBy, query, writeBatch } from "firebase/firestore";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
     ssr: false,
@@ -35,47 +38,43 @@ type Record = {
 
 export function AdminDashboard() {
     const { toast } = useToast();
-    const [appointments, setAppointments] = useState<any[]>([]);
+    const { firestore } = useFirebase();
 
-    useEffect(() => {
-        // This effect runs only on the client
-        const initialAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
-        setAppointments(initialAppointments);
-        adminAppointmentsStore.length = 0;
-        adminAppointmentsStore.push(...initialAppointments);
+    const appointmentsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'appointments'), orderBy('submittedAt', 'desc'));
+    }, [firestore]);
 
-        const intervalId = setInterval(() => {
-            const latestAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
-            setAppointments(currentAppointments => {
-                // Only update if the length has changed to avoid unnecessary re-renders
-                if (currentAppointments.length !== latestAppointments.length || JSON.stringify(currentAppointments) !== JSON.stringify(latestAppointments)) {
-                    adminAppointmentsStore.length = 0;
-                    adminAppointmentsStore.push(...latestAppointments);
-                    return [...latestAppointments];
-                }
-                return currentAppointments;
-            });
-        }, 1000); // Poll every second
-
-        return () => clearInterval(intervalId); // Cleanup on unmount
-    }, []);
+    const { data: appointments, isLoading, error } = useCollection<any>(appointmentsQuery);
 
     const handleClearAllAppointments = () => {
-        localStorage.removeItem('adminAppointmentsStore');
-        adminAppointmentsStore.length = 0; // Clear the original array
-        setAppointments([]);
-        toast({
-            title: "Appointments cleared",
-            description: "All appointments have been cleared from local storage."
-        })
+        if (!firestore || !appointments || appointments.length === 0) return;
+
+        const batch = writeBatch(firestore);
+        appointments.forEach(app => {
+            const docRef = doc(firestore, 'appointments', app.id);
+            batch.delete(docRef);
+        });
+
+        batch.commit().then(() => {
+            toast({
+                title: "Appointments cleared",
+                description: "All appointments have been cleared from Firestore."
+            })
+        }).catch((err) => {
+            console.error(err);
+            toast({
+                title: "Error",
+                description: "Could not clear all appointments.",
+                variant: "destructive"
+            });
+        });
     };
 
     const handleDeleteAppointment = (appointmentId: string) => {
-        const updatedAppointments = appointments.filter(app => app.id !== appointmentId);
-        setAppointments(updatedAppointments);
-        localStorage.setItem('adminAppointmentsStore', JSON.stringify(updatedAppointments));
-        adminAppointmentsStore.length = 0;
-        adminAppointmentsStore.push(...updatedAppointments);
+        if (!firestore) return;
+        const docRef = doc(firestore, 'appointments', appointmentId);
+        deleteDocumentNonBlocking(docRef);
         toast({
             title: "Appointment Deleted",
             description: `The appointment has been removed.`,
@@ -220,7 +219,7 @@ export function AdminDashboard() {
             <div className="space-y-4">
                  <div className="flex items-center justify-between">
                     <h2 className="text-2xl font-bold font-headline">Live Appointment Submissions</h2>
-                    {appointments.length > 0 && (
+                    {(appointments || []).length > 0 && (
                         <Button onClick={handleClearAllAppointments} variant="destructive" size="sm">
                             Clear All Appointments
                         </Button>
@@ -230,11 +229,17 @@ export function AdminDashboard() {
                     <CardHeader>
                         <CardTitle>New Appointments</CardTitle>
                         <CardDescription>
-                            {appointments.length} new submission(s). This list is now persisted in local storage.
+                            {(appointments || []).length} new submission(s). This list updates in real-time from Firestore.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {appointments.length === 0 ? (
+                        {isLoading ? (
+                            <div className="flex justify-center items-center h-[320px]">
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                            </div>
+                        ) : error ? (
+                             <p className="text-center py-8 text-destructive">Error loading appointments.</p>
+                        ) : (appointments || []).length === 0 ? (
                             <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
                         ) : (
                             <ScrollArea className="h-[320px] w-full pr-4">
@@ -269,7 +274,7 @@ export function AdminDashboard() {
                                                         <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
                                                         </p>
                                                         <p className="text-xs mt-2">
-                                                        Submitted: {app.timestamp}
+                                                            Submitted: {app.submittedAt ? format(app.submittedAt.toDate(), 'PPP p') : 'N/A'}
                                                         </p>
                                                         <p className="text-xs font-semibold">
                                                         Reference: {app.id}
@@ -395,6 +400,3 @@ export function AdminDashboard() {
 }
 
     
-
-    
-

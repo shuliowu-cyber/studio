@@ -11,7 +11,11 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { adminAppointmentsStore } from '@/lib/data';
+import { useFirebase, useUser } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, serverTimestamp } from 'firebase/firestore';
+
 
 // Complete government offices data with details
 const governmentOffices = [
@@ -112,6 +116,8 @@ type Office = typeof governmentOffices[0];
 export function AppointmentScheduler() {
   const router = useRouter();
   const { toast } = useToast();
+  const { auth, firestore } = useFirebase();
+  const { user, isUserLoading } = useUser();
 
   const [step, setStep] = useState('onboarding');
   const [formData, setFormData] = useState({
@@ -130,6 +136,12 @@ export function AppointmentScheduler() {
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+        initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
   const handleOfficeSelect = (office: Office) => {
     setFormData({ ...formData, office: office.name, service: '', slot: '' });
     setSelectedOfficeObj(office);
@@ -185,34 +197,36 @@ export function AppointmentScheduler() {
       return;
     }
 
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Authentication Error",
+            description: "You must be signed in to book an appointment. Please wait a moment and try again.",
+        });
+        return;
+    }
+
     if (isSpam()) return;
 
     setIsSubmitting(true);
     try {
-      const uniqueId = 'APP-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+      const appointmentsCollection = collection(firestore, 'appointments');
       
       const appointmentData = {
-        id: uniqueId,
         ...formData,
         requirements,
         status: 'confirmed',
-        timestamp: new Date().toLocaleString(),
-        submittedAt: new Date().toISOString(),
-        viewedByAdmin: false
+        submittedAt: serverTimestamp(),
+        viewedByAdmin: false,
+        userId: user.uid,
       };
 
-      // Persist to localStorage
-      const storedAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
-      storedAppointments.unshift(appointmentData);
-      localStorage.setItem('adminAppointmentsStore', JSON.stringify(storedAppointments));
+      const docRef = await addDocumentNonBlocking(appointmentsCollection, appointmentData);
       
-      // Also update in-memory store for consistency
-      adminAppointmentsStore.unshift(appointmentData);
-      
-      setSubmissionId(uniqueId);
+      setSubmissionId(docRef.id);
       
       console.log(`📅 Google Calendar: ${formData.slot} booked for ${formData.office}`);
-      console.log(`📧 ADMIN NOTIFICATION: New appointment #${uniqueId}`);
+      console.log(`📧 ADMIN NOTIFICATION: New appointment #${docRef.id}`);
       console.log(`📧 ADMIN NOTIFICATION: Guest ${formData.fullName} booked ${formData.service} at ${formData.office}`);
       console.log(`📧 ADMIN NOTIFICATION: Slot: ${formData.slot}, Contact: ${formData.email}`);
       
@@ -295,7 +309,7 @@ export function AppointmentScheduler() {
                   </Button>
                   <Button
                     onClick={handleContinue}
-                    disabled={!formData.fullName || !formData.email || !formData.contactNumber}
+                    disabled={!formData.fullName || !formData.email || !formData.contactNumber || isUserLoading}
                     className="disabled:bg-[hsl(52,90%,80%)] disabled:opacity-100 transition-transform hover:scale-105 active:scale-95"
                   >
                     Continue
@@ -438,7 +452,7 @@ export function AppointmentScheduler() {
                 <Button variant="outline" onClick={() => setStep('officeSelection')}>
                   <ChevronLeft size={16} className="mr-1" /> Back to Offices
                 </Button>
-                <Button onClick={handleSubmitAppointment} disabled={isSubmitting || !formData.slot}>
+                <Button onClick={handleSubmitAppointment} disabled={isSubmitting || !formData.slot || !user || isUserLoading}>
                   {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle size={18} className="mr-2" />}
                   {isSubmitting ? 'Submitting...' : 'Submit Appointment'}
                 </Button>
@@ -466,7 +480,7 @@ export function AppointmentScheduler() {
                       <li>Admin Dashboard (instant)</li>
                       <li>Secretary/Admin (email)</li>
                   </ul>
-                  <p className="text-xs mt-1">✓ No database used - data stored in memory only</p>
+                  <p className="text-xs mt-1">✓ Data saved to central Firestore database</p>
                 </div>
                 <Button onClick={handleDownloadForm} className="w-full">
                   <Download size={18} className="mr-2"/>
@@ -496,3 +510,5 @@ export function AppointmentScheduler() {
     </>
   );
 }
+
+    

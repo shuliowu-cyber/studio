@@ -1,9 +1,4 @@
 
-/**
- * Global in-memory storage for appointments created in the scheduler.
- * This is for demonstration purposes and will be cleared on page refresh.
- */
-export let adminAppointmentsStore: any[] = [];
 
 export type Office = {
   id: string;
@@ -168,3 +163,5 @@ export const mockAvailability = {
     timeSlots: ["09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:00 PM"],
     maxAppointmentsPerSlot: 5, 
 };
+
+    

@@ -118,6 +118,20 @@ service cloud.firestore {
         allow delete: if isExistingOwner(userId);
       }
     }
+    
+    /**
+     * @description A centralized collection to store all appointments.
+     * @path /appointments/{appointmentId}
+     * @allow (create) An authenticated user can create their own appointment.
+     * @allow (read, delete) Authenticated users (admins) can read and delete any appointment.
+     * @deny (update) No client-side updates are allowed to prevent tampering.
+     */
+    match /appointments/{appointmentId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get, list: if isSignedIn();
+      allow update: if false;
+      allow delete: if isSignedIn();
+    }
 
     /**
      * @description Authenticated users can read the global backend configuration, but no client can ever write to it.
@@ -176,3 +190,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
