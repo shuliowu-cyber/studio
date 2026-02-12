@@ -10,12 +10,12 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-[#0A2472] text-gray-300">
+    <footer className="w-full bg-[#040720] text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
             <Link href="/" className="flex items-center space-x-3">
-                <HeartHandshake className="h-8 w-8 text-primary" />
+                <HeartHandshake className="h-10 w-10 text-primary" />
                 <span className="font-bold text-xl text-white">
                   LINGAP
                 </span>
