@@ -15,8 +15,10 @@ import { EventContentArg } from "@fullcalendar/core";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { sendEmail } from "@/ai/flows/send-email-flow";
 
-const calendarEvents = allEvents.map(event => ({
+const initialCalendarEvents = allEvents.map(event => ({
     title: event.text,
     start: event.date,
     allDay: true,
@@ -34,6 +36,80 @@ function renderEventContent(eventInfo: EventContentArg) {
 
 export function PickupCalendar() {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [docNumber, setDocNumber] = useState('');
+    const [studentName, setStudentName] = useState('');
+    const [contactInfo, setContactInfo] = useState('');
+    const [pickupDateTime, setPickupDateTime] = useState('');
+    const [events, setEvents] = useState(initialCalendarEvents);
+    const { toast } = useToast();
+
+    const handleAddEvent = async () => {
+        if (!docNumber || !studentName || !contactInfo || !pickupDateTime) {
+            toast({
+                title: "Missing Information",
+                description: "Please fill out all fields to add the event.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        try {
+            const emailResult = await sendEmail({
+                to: contactInfo,
+                subject: `Pickup Notification: Your Document "${docNumber}" is Scheduled`,
+                body: `
+                    <p>Dear ${studentName},</p>
+                    <p>This is a notification regarding your document with reference number <strong>${docNumber}</strong>.</p>
+                    <p>It has been scheduled for pickup on:</p>
+                    <p><strong>${pickupDateTime}</strong></p>
+                    <p>Please arrive at the designated office at your scheduled time. Thank you.</p>
+                    <br/>
+                    <p>Sincerely,</p>
+                    <p>The LINGAP Team</p>
+                `
+            });
+
+            if (emailResult.success) {
+                toast({
+                    title: "Event Added & Notified",
+                    description: `An email notification has been sent to ${contactInfo}.`,
+                });
+
+                const newEventDate = new Date(pickupDateTime);
+                const isValidDate = !isNaN(newEventDate.getTime());
+                
+                const newEvent = {
+                    title: `${docNumber} - ${studentName.slice(0, 3)}`,
+                    start: isValidDate ? newEventDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+                    allDay: true,
+                    backgroundColor: '#16a34a',
+                    borderColor: '#16a34a',
+                };
+                setEvents(prev => [...prev, newEvent]);
+
+            } else {
+                toast({
+                    title: "Notification Failed",
+                    description: `The event was added, but the email could not be sent. Reason: ${emailResult.message}`,
+                    variant: "destructive"
+                });
+            }
+        } catch (error) {
+            console.error("Failed to send email:", error);
+            toast({
+                title: "An Error Occurred",
+                description: "Could not send the email notification. Please try again.",
+                variant: "destructive"
+            });
+        }
+
+        setIsAddDialogOpen(false);
+        setDocNumber('');
+        setStudentName('');
+        setContactInfo('');
+        setPickupDateTime('');
+    };
+
     return (
         <div>
             <div className="flex items-center justify-between mb-4">
@@ -44,32 +120,32 @@ export function PickupCalendar() {
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Add New Tracked Document</DialogTitle>
+                            <DialogTitle>Add New Pickup Event</DialogTitle>
                             <DialogDescription>
-                                Enter the document details below.
+                                Fill in the details below. An email notification will be sent automatically.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 py-4">
                             <div className="space-y-2">
                                 <Label htmlFor="doc-number">Document Number</Label>
-                                <Input id="doc-number" placeholder="e.g., T-12345" />
+                                <Input id="doc-number" placeholder="e.g., T-12345" value={docNumber} onChange={e => setDocNumber(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="student-name">Student Name</Label>
-                                <Input id="student-name" placeholder="e.g., Juan Dela Cruz" />
+                                <Input id="student-name" placeholder="e.g., Juan Dela Cruz" value={studentName} onChange={e => setStudentName(e.target.value)} />
                             </div>
                              <div className="space-y-2">
-                                <Label htmlFor="contact-info">Contact Info</Label>
-                                <Input id="contact-info" placeholder="student@example.com" />
+                                <Label htmlFor="contact-info">Contact Email</Label>
+                                <Input id="contact-info" type="email" placeholder="student@example.com" value={contactInfo} onChange={e => setContactInfo(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="pickup-datetime">Pickup Date & Time</Label>
-                                <Input id="pickup-datetime" placeholder="e.g., Monday 10:00 AM or Feb 15, 2026" />
+                                <Input id="pickup-datetime" placeholder="e.g., February 28, 2026 10:00 AM" value={pickupDateTime} onChange={e => setPickupDateTime(e.target.value)} />
                             </div>
                         </div>
                         <DialogFooter>
                             <Button onClick={() => setIsAddDialogOpen(false)} variant="outline">Cancel</Button>
-                            <Button onClick={() => setIsAddDialogOpen(false)}>Add Document</Button>
+                            <Button onClick={handleAddEvent}>Sign, Save & Notify</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
@@ -85,7 +161,7 @@ export function PickupCalendar() {
                     }}
                     initialView="dayGridMonth"
                     initialDate="2026-02-01"
-                    events={calendarEvents}
+                    events={events}
                     editable={true}
                     selectable={true}
                     selectMirror={true}
