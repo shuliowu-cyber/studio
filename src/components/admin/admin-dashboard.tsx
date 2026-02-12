@@ -15,7 +15,7 @@ import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch, setDoc, serverTimestamp, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, doc, orderBy, query, writeBatch, setDoc, updateDoc, arrayUnion } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
@@ -109,7 +109,7 @@ export function AdminDashboard() {
         const docRef = doc(firestore, "tracked_documents", docId);
         
         const newUpdate = {
-            date: serverTimestamp(),
+            date: new Date(),
             description: newStatus === 'Ready for Pickup' ? 'Document is now ready for pickup.' : 'Document has been cleared/archived.'
         };
 
@@ -144,10 +144,10 @@ export function AdminDashboard() {
             email: newEmail,
             status: "Pending",
             updates: [{
-                date: serverTimestamp(),
+                date: new Date(),
                 description: "Request submitted and is now pending."
             }],
-            createdAt: serverTimestamp(),
+            createdAt: new Date(),
         };
 
         setDoc(docRef, newRecordData).then(() => {
@@ -386,3 +386,5 @@ export function AdminDashboard() {
         </div>
     );
 }
+
+    
