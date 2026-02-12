@@ -17,7 +17,7 @@ export default function Footer() {
   const socialLinks = [
     { icon: Facebook, href: "https://www.facebook.com/profile.php?id=61587894233059" },
     { icon: XIcon, href: "https://x.com/LingapWebsite" },
-    { icon: Instagram, href: "#" },
+    { icon: Instagram, href: "https://www.instagram.com/lingap.bulan/" },
     { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
   ];
 
