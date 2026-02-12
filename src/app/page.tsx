@@ -7,12 +7,12 @@ export default function Home() {
 
   return (
     <div className="flex flex-col">
-      <section className="w-full py-20 md:py-28 lg:py-32 xl:py-40 bg-white text-foreground" id="home">
+      <section className="w-full py-20 md:py-24 lg:py-28 xl:py-32 bg-white text-foreground" id="home">
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-4">
               <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                SA MAHABANG PILA, LINGAP ANG PAG-ASA!
+                SA MAHABANG PILA,<br />LINGAP ANG PAG-ASA!
               </h2>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
                 Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
