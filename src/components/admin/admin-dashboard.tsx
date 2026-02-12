@@ -30,6 +30,7 @@ type Appointment = {
     requirements: string[];
     submittedAt: any;
     status?: string;
+    referenceNumber?: string;
 };
 
 type TrackedDocument = {
@@ -299,7 +300,7 @@ export function AdminDashboard() {
                                                             Submitted: {app.submittedAt ? format(app.submittedAt.toDate(), 'PPP p') : 'N/A'}
                                                         </p>
                                                         <p className="text-xs font-semibold">
-                                                        Reference: {app.id}
+                                                        Reference: {app.referenceNumber || app.id}
                                                         </p>
                                                     </div>
                                                     </div>
