@@ -92,13 +92,14 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                         </Select>
                     </div>
                 </div>
-                 <div className="space-y-2">
+                 <div className="space-y-2 flex flex-col items-center">
                     <Label>Blackout Dates</Label>
                     <Calendar
                         mode="multiple"
                         selected={blackoutDates}
                         onSelect={(dates) => setBlackoutDates(dates || [])}
                         className="rounded-md border"
+                        numberOfMonths={2}
                     />
                 </div>
             </CardContent>
@@ -131,7 +132,7 @@ export function OfficeSettings() {
             <CardDescription>
                 Control daily appointment limits, slot durations, and non-working days for each office.
             </CardDescription>
-            <div className="grid gap-8 md:grid-cols-1 lg:grid-cols-2">
+            <div className="grid gap-8">
                 {governmentOffices.map(office => (
                     <OfficeSettingManager key={office.id} office={office} initialSettings={settingsMap.get(office.id)} />
                 ))}
