@@ -99,12 +99,12 @@ const governmentOffices = [
 
 // Mock Google Calendar slots
 const mockSlots = {
-  "Mayor's Office": ["2025-03-20 09:00", "2025-03-20 10:00", "2025-03-21 09:00"],
-  "Municipal Civil Registrar Office": ["2025-03-22 09:00", "2025-03-22 10:00", "2025-03-23 09:00"],
-  "Municipal Social Welfare & Development": ["2025-03-24 13:00", "2025-03-24 14:00", "2025-03-25 09:00"],
-  "Municipal Health Office": ["2025-03-26 08:00", "2025-03-26 09:00", "2025-03-26 10:00"],
-  "Municipal Planning & Development": ["2025-03-27 10:00", "2025-03-27 11:00", "2025-03-28 09:00"],
-  "Engineering Office": ["2025-03-29 13:00", "2025-03-29 14:00", "2025-03-30 09:00"]
+  "Mayor's Office": ["2026-03-20 09:00 AM", "2026-03-20 10:00 AM", "2026-03-21 09:00 AM"],
+  "Municipal Civil Registrar Office": ["2026-03-22 09:00 AM", "2026-03-22 10:00 AM", "2026-03-23 09:00 AM"],
+  "Municipal Social Welfare & Development": ["2026-03-24 01:00 PM", "2026-03-24 02:00 PM", "2026-03-25 09:00 AM"],
+  "Municipal Health Office": ["2026-03-26 08:00 AM", "2026-03-26 09:00 AM", "2026-03-26 10:00 AM"],
+  "Municipal Planning & Development": ["2026-03-27 10:00 AM", "2026-03-27 11:00 AM", "2026-03-28 09:00 AM"],
+  "Engineering Office": ["2026-03-29 01:00 PM", "2026-03-29 02:00 PM", "2026-03-30 09:00 AM"]
 };
 
 type Office = typeof governmentOffices[0];
