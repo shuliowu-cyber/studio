@@ -127,7 +127,7 @@ export function OfficeSettings() {
             <CardDescription>
                 Control daily appointment limits, slot durations, and non-working days for each office.
             </CardDescription>
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
                 {governmentOffices.map(office => (
                     <OfficeSettingManager key={office.id} office={office} initialSettings={settingsMap.get(office.id)} />
                 ))}
