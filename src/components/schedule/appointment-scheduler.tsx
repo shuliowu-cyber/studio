@@ -46,7 +46,7 @@ const governmentOffices = [
   {
     id: 'mswd',
     name: "Municipal Social Welfare & Development",
-    icon: HeartHandshake,
+    icon: Users,
     description: "Social services, financial assistance, and community development programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
     hotline: "(056) 555-0103",
