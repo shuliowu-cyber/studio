@@ -29,20 +29,21 @@ const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => m
 type Record = {
     id: number;
     documentNumber: string;
-    studentName: string;
+    name: string;
+    email: string;
     scheduledDate: string;
     status: "Pending" | "Ready for Pickup" | "Archived";
 };
 
 export function AdminDashboard() {
     const { toast } = useToast();
-    const { firestore } = useFirebase();
+    const { firestore, user: adminUser, isUserLoading: isAdminLoading } = useFirebase();
     const { user } = useUser();
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore || !user || user.isAnonymous) return null;
+        if (!firestore || isAdminLoading || !adminUser || adminUser.isAnonymous) return null;
         return query(collection(firestore, 'appointments'), orderBy('submittedAt', 'desc'));
-    }, [firestore, user]);
+    }, [firestore, adminUser, isAdminLoading]);
 
     const { data: appointments, isLoading, error } = useCollection<any>(appointmentsQuery);
 
@@ -85,7 +86,8 @@ export function AdminDashboard() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [newDocNumber, setNewDocNumber] = useState("");
-    const [newStudentName, setNewStudentName] = useState("");
+    const [newName, setNewName] = useState("");
+    const [newEmail, setNewEmail] = useState("");
     const [newScheduledDate, setNewScheduledDate] = useState("");
 
     const handleStatusChange = (recordId: number, newStatus: "Ready for Pickup" | "Archived") => {
@@ -93,7 +95,7 @@ export function AdminDashboard() {
     }
 
     const handleAddRecord = () => {
-        if (!newDocNumber || !newStudentName || !newScheduledDate) {
+        if (!newDocNumber || !newName || !newScheduledDate || !newEmail) {
             toast({
                 title: "Missing Information",
                 description: "Please fill out all fields.",
@@ -105,7 +107,8 @@ export function AdminDashboard() {
         const newRecord: Record = {
             id: Date.now(), // Use timestamp for a more unique ID
             documentNumber: newDocNumber,
-            studentName: newStudentName,
+            name: newName,
+            email: newEmail,
             scheduledDate: newScheduledDate,
             status: "Pending",
         };
@@ -114,14 +117,16 @@ export function AdminDashboard() {
 
         // Reset form and close dialog
         setNewDocNumber("");
-        setNewStudentName("");
+        setNewName("");
+        setNewEmail("");
         setNewScheduledDate("");
         setIsAddDialogOpen(false);
     };
 
     const filteredRecords = records.filter(record => 
-        record.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase())
+        record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const createGoogleCalendarLink = (record: Record) => {
@@ -142,7 +147,7 @@ export function AdminDashboard() {
         
         const params = new URLSearchParams({
             action: 'TEMPLATE',
-            text: `Document Pickup: ${record.studentName} (${record.documentNumber})`,
+            text: `Document Pickup: ${record.name} (${record.documentNumber})`,
             details: `Scheduled pickup for document with reference number: ${record.documentNumber}.`,
             dates: dates,
         });
@@ -167,8 +172,11 @@ export function AdminDashboard() {
                                 <TableHead className="w-[150px]">
                                     <Button variant="ghost">Document Number <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
-                                <TableHead className="w-[250px]">
-                                    <Button variant="ghost">Student Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                <TableHead className="w-[200px]">
+                                    <Button variant="ghost">Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
+                                <TableHead className="w-[200px]">
+                                    <Button variant="ghost">Email <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
                                 <TableHead>
                                      <Button variant="ghost">Status <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
@@ -183,7 +191,8 @@ export function AdminDashboard() {
                             {tableRecords.length > 0 ? tableRecords.map(record => (
                                 <TableRow key={record.id}>
                                     <TableCell className="font-medium">{record.documentNumber}</TableCell>
-                                    <TableCell className="font-medium">{record.studentName}</TableCell>
+                                    <TableCell className="font-medium">{record.name}</TableCell>
+                                    <TableCell className="font-medium">{record.email}</TableCell>
                                     <TableCell>
                                         <Badge 
                                             variant={record.status === 'Pending' ? 'destructive' : 'default'}
@@ -207,7 +216,7 @@ export function AdminDashboard() {
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24">No records found.</TableCell>
+                                    <TableCell colSpan={6} className="text-center h-24">No records found.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -343,8 +352,12 @@ export function AdminDashboard() {
                                                 <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
                                             </div>
                                             <div className="space-y-2">
-                                                <Label htmlFor="student-name">Student Name</Label>
-                                                <Input id="student-name" placeholder="e.g. Juan Dela Cruz" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} />
+                                                <Label htmlFor="name">Name</Label>
+                                                <Input id="name" placeholder="e.g. Juan Dela Cruz" value={newName} onChange={(e) => setNewName(e.target.value)} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="email">Email</Label>
+                                                <Input id="email" type="email" placeholder="juan.cruz@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
                                             </div>
                                             <div className="space-y-2">
                                                 <Label htmlFor="pickup-date">Scheduled Pickup Date & Time</Label>

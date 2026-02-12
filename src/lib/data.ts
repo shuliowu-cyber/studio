@@ -98,35 +98,40 @@ export const adminRecords = [
     {
         id: 1,
         documentNumber: "T-12345",
-        studentName: "Juan Dela Cruz",
+        name: "Juan Dela Cruz",
+        email: "juan.cruz@example.com",
         scheduledDate: "February 13th, 2026",
         status: "Ready for Pickup"
     },
     {
         id: 2,
         documentNumber: "REF-67890",
-        studentName: "Maria Clara",
+        name: "Maria Clara",
+        email: "maria.clara@example.com",
         scheduledDate: "February 13th, 2026",
         status: "Pending"
     },
     {
         id: 3,
         documentNumber: "TRK-11223",
-        studentName: "Jose Rizal",
+        name: "Jose Rizal",
+        email: "jose.rizal@example.com",
         scheduledDate: "February 14th, 2026",
         status: "Ready for Pickup"
     },
     {
         id: 4,
         documentNumber: "T-54321",
-        studentName: "Andres Bonifacio",
+        name: "Andres Bonifacio",
+        email: "andres.bonifacio@example.com",
         scheduledDate: "February 14th, 2026",
         status: "Pending"
     },
     {
         id: 5,
         documentNumber: "ARC-001",
-        studentName: "Apolinario Mabini",
+        name: "Apolinario Mabini",
+        email: "apolinario.mabini@example.com",
         scheduledDate: "February 10th, 2026",
         status: "Archived"
     }
