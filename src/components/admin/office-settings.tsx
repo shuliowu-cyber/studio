@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import 'react-day-picker/dist/style.css';
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import { governmentOffices, Office } from '@/lib/offices';
 import { Calendar } from '../ui/calendar';
 import { format, parse } from 'date-fns';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 type OfficeSettingsData = {
     id?: string;
@@ -69,18 +70,18 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{office.name}</CardTitle>
+                <CardTitle className="text-lg">{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6 pt-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                     <div className="space-y-2">
-                        <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
-                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} />
+            <CardContent className="space-y-4 pt-4">
+                <div className="grid sm:grid-cols-2 gap-4 items-start">
+                     <div className="space-y-1.5">
+                        <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Appointment Quota</Label>
+                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} className="h-9 text-sm" />
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor={`interval-${office.id}`}>Time Slot Interval (minutes)</Label>
+                    <div className="space-y-1.5">
+                        <Label htmlFor={`interval-${office.id}`} className="text-xs">Time Slot Interval (minutes)</Label>
                         <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
-                            <SelectTrigger id={`interval-${office.id}`}>
+                            <SelectTrigger id={`interval-${office.id}`} className="h-9 text-sm">
                                 <SelectValue placeholder="Select interval" />
                             </SelectTrigger>
                             <SelectContent>
@@ -93,18 +94,39 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                     </div>
                 </div>
                 <div className="space-y-2">
-                    <Label className='text-center block'>Blackout Dates</Label>
+                    <Label className='text-center block text-xs'>Blackout Dates</Label>
                     <Calendar
                         mode="multiple"
                         selected={blackoutDates}
                         onSelect={(dates) => setBlackoutDates(dates || [])}
-                        className="rounded-md border mx-auto"
+                        className="rounded-md border mx-auto p-2"
                         numberOfMonths={2}
+                        classNames={{
+                            months: "flex flex-col sm:flex-row space-y-4 sm:space-x-2 sm:space-y-0",
+                            month: "space-y-2",
+                            caption_label: "text-xs font-medium",
+                            head_row: "flex w-full",
+                            head_cell: "text-muted-foreground rounded-md w-8 font-normal text-center text-[0.7rem]",
+                            row: "flex w-full mt-1",
+                            cell: "h-8 w-8 text-center text-xs p-0 relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+                            day: cn(
+                              buttonVariants({ variant: "ghost" }),
+                              "h-8 w-8 p-0 font-normal aria-selected:opacity-100"
+                            ),
+                            day_selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
+                            day_outside: "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30",
+                            day_disabled: "text-muted-foreground opacity-50",
+                            day_hidden: "invisible",
+                            nav_button: cn(
+                              buttonVariants({ variant: "outline" }),
+                              "h-6 w-6 bg-transparent p-0 opacity-50 hover:opacity-100"
+                            ),
+                        }}
                     />
                 </div>
             </CardContent>
             <CardFooter>
-                 <Button onClick={handleSave} disabled={isSaving} className="w-full">
+                 <Button onClick={handleSave} disabled={isSaving} className="w-full" size="sm">
                     {isSaving ? <Loader2 className="animate-spin" /> : "Save Settings"}
                 </Button>
             </CardFooter>
