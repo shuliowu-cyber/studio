@@ -26,7 +26,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-[#040720] text-gray-300">
+    <footer className="w-full bg-[#040720] dark:bg-black text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
