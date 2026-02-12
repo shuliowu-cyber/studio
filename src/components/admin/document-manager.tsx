@@ -1,0 +1,159 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { ArrowUpDown, Search, Check, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { collection, doc, orderBy, query, updateDoc, arrayUnion } from "firebase/firestore";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+
+type TrackedDocument = {
+    id: string;
+    documentNumber: string;
+    name: string;
+    email: string;
+    status: "Pending" | "Ready for Pickup" | "Archived";
+    createdAt: any;
+    updates: { date: any; description: string }[];
+};
+
+export function DocumentManager() {
+    const { toast } = useToast();
+    const { firestore } = useFirebase();
+    const [searchTerm, setSearchTerm] = useState("");
+
+    const trackedDocsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'tracked_documents'), orderBy('createdAt', 'desc'));
+    }, [firestore]);
+
+    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
+
+    const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
+        if (!firestore) return;
+        const docRef = doc(firestore, "tracked_documents", docId);
+        
+        const newUpdate = {
+            date: new Date(),
+            description: newStatus === 'Ready for Pickup' ? 'Document is now ready for pickup.' : 'Document has been cleared/archived.'
+        };
+
+        updateDoc(docRef, {
+            status: newStatus,
+            updates: arrayUnion(newUpdate)
+        }).then(() => {
+            toast({ title: `Status updated to ${newStatus}` });
+        }).catch(err => {
+            console.error(err);
+            toast({ variant: 'destructive', title: 'Update failed', description: err.message });
+        });
+    };
+
+    const filteredRecords = (records || []).filter(record => 
+        record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.email.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const renderTable = (isActive: boolean) => {
+        const tableRecords = filteredRecords.filter(r => {
+            if (isActive) {
+                return r.status === 'Pending' || r.status === 'Ready for Pickup';
+            }
+            return r.status === 'Archived';
+        });
+        
+        return (
+            <Card>
+                <CardContent className="pt-0">
+                     <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[150px]">
+                                    <Button variant="ghost">Document Number <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
+                                <TableHead className="w-[200px]">
+                                    <Button variant="ghost">Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
+                                <TableHead className="w-[200px]">
+                                    <Button variant="ghost">Email <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
+                                <TableHead>
+                                     <Button variant="ghost">Status <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                </TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                             {isRecordsLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-center h-24">
+                                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                                    </TableCell>
+                                </TableRow>
+                            ) : tableRecords.length > 0 ? tableRecords.map(record => (
+                                <TableRow key={record.id}>
+                                    <TableCell className="font-medium">{record.documentNumber}</TableCell>
+                                    <TableCell className="font-medium">{record.name}</TableCell>
+                                    <TableCell className="font-medium">{record.email}</TableCell>
+                                    <TableCell>
+                                        <Badge 
+                                            variant={record.status === 'Pending' ? 'destructive' : 'default'}
+                                            className={cn('flex items-center w-fit', {
+                                                'bg-yellow-500 text-white': record.status === 'Pending',
+                                                'bg-green-600 text-primary-foreground hover:bg-green-700': record.status === 'Ready for Pickup',
+                                            })}
+                                        >
+                                            {record.status === 'Ready for Pickup' && <Check className="mr-1 h-3 w-3" />}
+                                            {record.status === 'Pending' && <span className="w-2 h-2 mr-2 rounded-full bg-white" />}
+                                            {record.status}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        {record.status === 'Pending' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Ready for Pickup')}>Ready for Pickup</Button>}
+                                        {record.status === 'Ready for Pickup' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Archived')}>Clear/Archive</Button>}
+                                    </TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-center h-24">No records found.</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        );
+    }
+    
+    return (
+        <div>
+            <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+            <Tabs defaultValue="active">
+                <div className="flex justify-between items-center mb-4">
+                    <TabsList>
+                        <TabsTrigger value="active">Active</TabsTrigger>
+                        <TabsTrigger value="archived">Archived</TabsTrigger>
+                    </TabsList>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search by name, email, or number..." 
+                            className="pl-10 w-64"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                </div>
+                <TabsContent value="active">{renderTable(true)}</TabsContent>
+                <TabsContent value="archived">{renderTable(false)}</TabsContent>
+            </Tabs>
+        </div>
+    );
+}
