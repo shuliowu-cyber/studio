@@ -7,7 +7,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col">
-      <section className="w-full py-20 md:py-24 lg:py-28 xl:py-32 bg-white text-foreground" id="home">
+      <section className="w-full py-20 md:py-24 lg:py-28 xl:py-32 bg-background text-foreground" id="home">
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
             <div className="space-y-4">
