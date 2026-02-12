@@ -94,76 +94,74 @@ export function PickupCalendar() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold font-headline">
-          Schedule Document Pickup
-        </h2>
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Manually Add Pickup Event
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add New Pickup Event</DialogTitle>
-              <DialogDescription>
-                Fill in the details below. An email notification will be sent
-                automatically.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="doc-number">Document Number</Label>
-                <Input
-                  id="doc-number"
-                  placeholder="e.g., T-12345"
-                  value={docNumber}
-                  onChange={(e) => setDocNumber(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="name">Name</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., Juan Dela Cruz"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="contact-info">Contact Email</Label>
-                <Input
-                  id="contact-info"
-                  type="email"
-                  placeholder="juan.cruz@example.com"
-                  value={contactInfo}
-                  onChange={(e) => setContactInfo(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="pickup-datetime">Pickup Date & Time</Label>
-                <Input
-                  id="pickup-datetime"
-                  type="datetime-local"
-                  value={pickupDateTime}
-                  onChange={(e) => setPickupDateTime(e.target.value)}
-                />
-              </div>
+      <h2 className="text-2xl font-bold font-headline mb-4">
+        Schedule Document Pickup
+      </h2>
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Manually Add Pickup Event
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Pickup Event</DialogTitle>
+            <DialogDescription>
+              Fill in the details below. An email notification will be sent
+              automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="doc-number">Document Number</Label>
+              <Input
+                id="doc-number"
+                placeholder="e.g., T-12345"
+                value={docNumber}
+                onChange={(e) => setDocNumber(e.target.value)}
+              />
             </div>
-            <DialogFooter>
-              <Button
-                onClick={() => setIsAddDialogOpen(false)}
-                variant="outline"
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleAddEvent}>Sign, Save & Notify</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
+            <div className="space-y-2">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                placeholder="e.g., Juan Dela Cruz"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="contact-info">Contact Email</Label>
+              <Input
+                id="contact-info"
+                type="email"
+                placeholder="juan.cruz@example.com"
+                value={contactInfo}
+                onChange={(e) => setContactInfo(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pickup-datetime">Pickup Date & Time</Label>
+              <Input
+                id="pickup-datetime"
+                type="datetime-local"
+                value={pickupDateTime}
+                onChange={(e) => setPickupDateTime(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => setIsAddDialogOpen(false)}
+              variant="outline"
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleAddEvent}>Sign, Save & Notify</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
