@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Landmark, FileText, HandCoins, Stethoscope, Gavel, HardHat, ArrowRight, BookMarked } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -18,17 +17,11 @@ export default function Home() {
                 Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
               </p>
             </div>
-            <div className="flex flex-col gap-4 min-[400px]:flex-row">
+            <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
               <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
                 <Link href="/schedule">
-                  Book Appointment
+                  Get Started
                   <ArrowRight className="h-5 w-5" />
-                </Link>
-              </Button>
-               <Button size="lg" variant="secondary" className="hover:-translate-y-1 transition-transform" asChild>
-                <Link href="/tracker">
-                  Track Document
-                  <BookMarked className="h-5 w-5" />
                 </Link>
               </Button>
             </div>
