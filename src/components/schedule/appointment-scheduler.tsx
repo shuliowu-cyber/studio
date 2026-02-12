@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat, FileSearch, ArrowRight } from 'lucide-react';
+import { CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat, FileSearch } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -176,7 +176,7 @@ export function AppointmentScheduler() {
     localStorage.setItem('email', formData.email);
     localStorage.setItem('contactNumber', formData.contactNumber);
 
-    setStep('officeSelection');
+    setStep('serviceSelection');
   };
 
   const handleBackToHome = () => {
@@ -326,6 +326,54 @@ export function AppointmentScheduler() {
           </div>
         );
 
+      case 'serviceSelection':
+        return (
+            <div className="max-w-4xl mx-auto space-y-8">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight font-headline">What would you like to do?</h1>
+                        <p className="text-xl text-muted-foreground mt-2">Choose an option to get started.</p>
+                    </div>
+                    <Button variant="outline" onClick={() => setStep('onboarding')}>
+                        <ChevronLeft className="mr-2 h-4 w-4" />
+                        Back
+                    </Button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+                    <Card
+                        className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_25px_hsl(var(--primary)/0.6)]"
+                        onClick={() => setStep('officeSelection')}
+                    >
+                        <CardHeader className="flex-row items-center gap-4 pb-2">
+                            <Calendar className="h-10 w-10 text-primary" />
+                            <div>
+                                <CardTitle className="text-xl">Book an Appointment</CardTitle>
+                                <CardDescription>Schedule a visit to an office.</CardDescription>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-sm text-muted-foreground">Select an office, choose a service, and pick a time slot. We'll notify the office for you.</p>
+                        </CardContent>
+                    </Card>
+                    <Card
+                        className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_25px_hsl(var(--primary)/0.6)]"
+                        onClick={() => router.push('/tracker')}
+                    >
+                        <CardHeader className="flex-row items-center gap-4 pb-2">
+                            <FileSearch className="h-10 w-10 text-primary" />
+                            <div>
+                                <CardTitle className="text-xl">Track a Document</CardTitle>
+                                <CardDescription>Check the status of your request.</CardDescription>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-sm text-muted-foreground">Enter your reference number to get real-time updates on your document's journey.</p>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        );
+
       case 'officeSelection':
         return (
           <div className="max-w-6xl mx-auto space-y-8">
@@ -334,28 +382,12 @@ export function AppointmentScheduler() {
                 <h1 className="text-3xl font-bold tracking-tight font-headline">Government Offices & Agencies</h1>
                 <p className="text-xl text-muted-foreground mt-2">Connect with the right government offices for your needs</p>
               </div>
-              <Button variant="outline" onClick={() => setStep('onboarding')}>
+              <Button variant="outline" onClick={() => setStep('serviceSelection')}>
                 <ChevronLeft className="mr-2 h-4 w-4" />
                 Back
               </Button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               <Card
-                    className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_25px_hsl(var(--primary)/0.6)] overflow-hidden"
-                    onClick={() => router.push('/tracker')}
-                    >
-                    <CardContent className="p-6">
-                        <FileSearch className="h-10 w-10 text-primary mb-4" />
-                        <h3 className="text-xl font-bold">Track Your Document</h3>
-                        <p className="text-muted-foreground mt-2 text-sm">Enter your reference number to check the status of your document.</p>
-                    </CardContent>
-                     <div className="bg-[#040720] text-gray-300 p-6 mt-auto flex-col items-start space-y-4">
-                        <div className='flex items-center gap-2 text-white'>
-                            <span>Check Status Now</span>
-                            <ArrowRight className='h-4 w-4' />
-                        </div>
-                    </div>
-                </Card>
               {governmentOffices.map((office) => {
                 const Icon = office.icon;
                 return (
