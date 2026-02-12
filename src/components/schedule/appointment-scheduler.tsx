@@ -139,7 +139,6 @@ export function AppointmentScheduler() {
             email: savedEmail,
             contactNumber: savedContactNumber
         }));
-        setStep('main');
     }
   }, []);
   
@@ -525,5 +524,3 @@ export function AppointmentScheduler() {
     </>
   );
 }
-
-    
