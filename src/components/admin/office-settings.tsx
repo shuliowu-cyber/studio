@@ -2,7 +2,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import 'react-day-picker/dist/style.css';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,8 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { collection, doc, setDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { governmentOffices, Office } from '@/lib/offices';
-import { Calendar } from '../ui/calendar';
-import { format, parse } from 'date-fns';
+import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +21,91 @@ type OfficeSettingsData = {
     slotInterval: number;
     blackoutDates: string[]; // Dates stored in "yyyy-MM-dd" format
 };
+
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+/**
+ * Builds a grid of days for a given month and year.
+ * The grid is a flat array, with `null` values for empty cells at the start of the month.
+ */
+function buildMonthGrid(year: number, month: number): (number | null)[] {
+    const startDate = new Date(year, month, 1);
+    const endDate = new Date(year, month + 1, 0);
+    const daysInMonth = endDate.getDate();
+    const startDayOfWeek = startDate.getDay(); // 0 for Sunday, 1 for Monday...
+
+    const grid: (number | null)[] = [];
+
+    // Add empty cells for days before the 1st of the month
+    for (let i = 0; i < startDayOfWeek; i++) {
+        grid.push(null);
+    }
+
+    // Add day numbers for the month
+    for (let i = 1; i <= daysInMonth; i++) {
+        grid.push(i);
+    }
+
+    return grid;
+}
+
+
+function CustomBlackoutCalendar({
+    year,
+    month, // 0-indexed (0=Jan, 1=Feb)
+    blackoutDates,
+    onDateClick,
+}: {
+    year: number;
+    month: number;
+    blackoutDates: string[];
+    onDateClick: (dateStr: string) => void;
+}) {
+    const monthGrid = useMemo(() => buildMonthGrid(year, month), [year, month]);
+    const monthName = new Date(year, month).toLocaleString('default', { month: 'long' });
+    
+    const blockedCount = useMemo(() => {
+         return blackoutDates.filter(d => d.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)).length;
+    }, [blackoutDates, year, month]);
+
+    return (
+        <div className="w-full">
+            <div className="flex justify-between items-center mb-2">
+                <h4 className="font-semibold text-sm">{monthName} {year}</h4>
+                <div className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{blockedCount} blocked</div>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-center">
+                {WEEKDAYS.map((day) => (
+                    <div key={day} className="font-medium text-muted-foreground text-xs p-1">
+                        {day}
+                    </div>
+                ))}
+                {monthGrid.map((day, index) => {
+                    if (day === null) {
+                        return <div key={`empty-${index}`} className="aspect-square"></div>;
+                    }
+                    const dateStr = format(new Date(year, month, day), 'yyyy-MM-dd');
+                    const isBlackout = blackoutDates.includes(dateStr);
+
+                    return (
+                        <button
+                            key={day}
+                            onClick={() => onDateClick(dateStr)}
+                            className={cn(
+                                'aspect-square flex items-center justify-center rounded-md text-sm transition-colors',
+                                isBlackout
+                                    ? 'bg-slate-900 text-white hover:bg-slate-800 line-through'
+                                    : 'bg-white hover:bg-accent border border-gray-200'
+                            )}
+                        >
+                            {day}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
 
 /**
  * Manages the settings for a single office, including quotas, intervals, and blackout dates.
@@ -34,20 +117,17 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     // State for form inputs
     const [dailyQuota, setDailyQuota] = useState(20);
     const [slotInterval, setSlotInterval] = useState(30);
-    const [blackoutDates, setBlackoutDates] = useState<Date[]>([]);
+    const [blackoutDates, setBlackoutDates] = useState<string[]>([]);
     const [isSaving, setIsSaving] = useState(false);
 
     /**
      * When initialSettings are loaded from Firestore, update the component's state.
-     * This effect handles both initial load and subsequent updates.
      */
     useEffect(() => {
         if (initialSettings) {
             setDailyQuota(initialSettings.dailyQuota || 20);
             setSlotInterval(initialSettings.slotInterval || 30);
-            // Parse date strings from Firestore ("yyyy-MM-dd") into Date objects for the calendar component.
-            const dates = initialSettings.blackoutDates?.map(d => parse(d, 'yyyy-MM-dd', new Date())) || [];
-            setBlackoutDates(dates);
+            setBlackoutDates(initialSettings.blackoutDates || []);
         }
     }, [initialSettings]);
 
@@ -61,16 +141,14 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
         }
         setIsSaving(true);
         
-        // Format the Date objects from the calendar back into "yyyy-MM-dd" strings for Firestore.
         const settingsData = {
             officeId: office.id,
             dailyQuota: Number(dailyQuota),
             slotInterval: Number(slotInterval),
-            blackoutDates: blackoutDates.map(d => format(d, 'yyyy-MM-dd')),
+            blackoutDates: blackoutDates, // Already in 'yyyy-MM-dd' format
         };
 
         try {
-            // Use the office ID as the document ID in the 'office_settings' collection.
             await setDoc(doc(firestore, "office_settings", office.id), settingsData, { merge: true });
             toast({
                 title: "Settings Saved",
@@ -95,16 +173,24 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
         setBlackoutDates([]);
         toast({
             title: "Blackouts Cleared",
-            description: "All blackout dates have been cleared. Click 'Save Settings' to apply.",
+            description: "All blackout dates for this office have been cleared. Click 'Save Settings' to apply.",
         });
     }
+
+    const handleToggleBlackout = (dateStr: string) => {
+        setBlackoutDates(prev =>
+            prev.includes(dateStr)
+                ? prev.filter(d => d !== dateStr)
+                : [...prev, dateStr].sort()
+        );
+    };
 
     return (
          <Card>
             <CardHeader>
                 <CardTitle className="text-xl">{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="grid lg:grid-cols-2 gap-8 items-start">
+            <CardContent className="grid lg:grid-cols-[1fr_2fr] gap-8 items-start">
                 <div className="space-y-6">
                     <div className="space-y-2">
                         <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
@@ -124,25 +210,20 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className='flex gap-2'>
-                        <Button onClick={handleSave} disabled={isSaving} className="w-full">
+                    <div className='flex flex-col gap-2'>
+                        <Button onClick={handleSave} disabled={isSaving}>
                             {isSaving ? <Loader2 className="animate-spin" /> : "Save Settings"}
                         </Button>
-                         <Button onClick={handleClearBlackouts} variant="destructive" className="w-full">
+                         <Button onClick={handleClearBlackouts} variant="outline">
                            Clear All Blackouts
                         </Button>
                     </div>
                 </div>
-                <div className="space-y-2">
-                    <Label className="block text-center mb-2">Blackout Dates</Label>
-                    <div className='flex justify-center'>
-                         <Calendar
-                            mode="multiple"
-                            selected={blackoutDates}
-                            onSelect={(dates) => setBlackoutDates(dates || [])}
-                            className="rounded-md border"
-                            numberOfMonths={2}
-                        />
+                <div className="space-y-4">
+                    <Label className="block text-center mb-2 font-medium">Blackout Dates</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/50 p-4 rounded-lg">
+                        <CustomBlackoutCalendar year={2026} month={1} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
+                        <CustomBlackoutCalendar year={2026} month={2} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
                     </div>
                 </div>
             </CardContent>
@@ -155,19 +236,14 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
  */
 export function OfficeSettings() {
     const { firestore } = useFirebase();
-    // Memoize the query to prevent re-running on every render.
     const settingsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'office_settings') : null, [firestore]);
-    // Fetch all office settings from Firestore.
     const { data: officeSettings, isLoading } = useCollection<OfficeSettingsData>(settingsQuery);
 
-    // Create a Map for quick lookup of settings by office ID.
     const settingsMap = useMemo(() => {
         if (!officeSettings) return new Map();
-        // The document ID from Firestore is used as the key.
         return new Map(officeSettings.map(s => [s.id, s]));
     }, [officeSettings]);
     
-    // Show a loader while fetching settings.
     if (isLoading) {
         return (
             <div className="space-y-4">
