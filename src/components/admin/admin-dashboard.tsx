@@ -18,6 +18,7 @@ import dynamic from "next/dynamic";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
+import { ScrollArea } from "../ui/scroll-area";
 
 const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
     ssr: false,
@@ -233,65 +234,67 @@ export function AdminDashboard() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                    <div className="space-y-4">
                         {appointments.length === 0 ? (
-                        <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
+                            <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
                         ) : (
-                        appointments.map((app: any) => (
-                            <Card key={app.id}>
-                                <CardContent className="p-4 relative">
-                                    <div className="flex items-start justify-between">
-                                        <div className="pr-8">
-                                        <h3 className="font-bold text-lg">
-                                            {app.fullName}
-                                        </h3>
-                                        <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                                            <p className="flex items-center gap-2">
-                                            <Mail size={14} />
-                                            {app.email}
-                                            </p>
-                                            <p className="flex items-center gap-2">
-                                            <PhoneCall size={14} />
-                                            {app.contactNumber}
-                                            </p>
-                                            <p>
-                                            <span className="font-semibold text-foreground">Office:</span> {app.office}
-                                            </p>
-                                            <p>
-                                            <span className="font-semibold text-foreground">Service:</span> {app.service}
-                                            </p>
-                                            <p>
-                                            <span className="font-semibold text-foreground">Slot:</span> {app.slot}
-                                            </p>
-                                            <p>
-                                            <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
-                                            </p>
-                                            <p className="text-xs mt-2">
-                                            Submitted: {app.timestamp}
-                                            </p>
-                                            <p className="text-xs font-semibold">
-                                            Reference: {app.id}
-                                            </p>
-                                        </div>
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white flex-shrink-0">
-                                        {app.status || 'confirmed'}
-                                        </span>
-                                    </div>
-                                     <Button
-                                        onClick={() => handleDeleteAppointment(app.id)}
-                                        variant="ghost"
-                                        size="icon"
-                                        className="absolute bottom-2 right-2 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 rounded-full w-10 h-10"
-                                    >
-                                        <Trash2 className="h-5 w-5" />
-                                        <span className="sr-only">Delete Appointment</span>
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))
+                            <ScrollArea className="h-[320px] w-full pr-4">
+                                <div className="space-y-4">
+                                    {appointments.map((app: any) => (
+                                        <Card key={app.id}>
+                                            <CardContent className="p-4 relative">
+                                                <div className="flex items-start justify-between">
+                                                    <div className="pr-8">
+                                                    <h3 className="font-bold text-lg">
+                                                        {app.fullName}
+                                                    </h3>
+                                                    <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                                                        <p className="flex items-center gap-2">
+                                                        <Mail size={14} />
+                                                        {app.email}
+                                                        </p>
+                                                        <p className="flex items-center gap-2">
+                                                        <PhoneCall size={14} />
+                                                        {app.contactNumber}
+                                                        </p>
+                                                        <p>
+                                                        <span className="font-semibold text-foreground">Office:</span> {app.office}
+                                                        </p>
+                                                        <p>
+                                                        <span className="font-semibold text-foreground">Service:</span> {app.service}
+                                                        </p>
+                                                        <p>
+                                                        <span className="font-semibold text-foreground">Slot:</span> {app.slot}
+                                                        </p>
+                                                        <p>
+                                                        <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
+                                                        </p>
+                                                        <p className="text-xs mt-2">
+                                                        Submitted: {app.timestamp}
+                                                        </p>
+                                                        <p className="text-xs font-semibold">
+                                                        Reference: {app.id}
+                                                        </p>
+                                                    </div>
+                                                    </div>
+                                                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white flex-shrink-0">
+                                                    {app.status || 'confirmed'}
+                                                    </span>
+                                                </div>
+                                                <Button
+                                                    onClick={() => handleDeleteAppointment(app.id)}
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="absolute bottom-2 right-2 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 rounded-full w-10 h-10"
+                                                >
+                                                    <Trash2 className="h-5 w-5" />
+                                                    <span className="sr-only">Delete Appointment</span>
+                                                </Button>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            </ScrollArea>
                         )}
-                    </div>
                     </CardContent>
                 </Card>
             </div>
@@ -394,3 +397,4 @@ export function AdminDashboard() {
     
 
     
+
