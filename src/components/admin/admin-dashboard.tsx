@@ -34,10 +34,20 @@ type Record = {
 
 export function AdminDashboard() {
     const { toast } = useToast();
-    const [appointments, setAppointments] = useState<any[]>([]);
+    const [appointments, setAppointments] = useState<any[]>([...adminAppointmentsStore]);
 
     useEffect(() => {
-        setAppointments([...adminAppointmentsStore]);
+        const intervalId = setInterval(() => {
+            setAppointments(currentAppointments => {
+                // Only update if the length has changed to avoid unnecessary re-renders
+                if (currentAppointments.length !== adminAppointmentsStore.length) {
+                    return [...adminAppointmentsStore];
+                }
+                return currentAppointments;
+            });
+        }, 1000); // Poll every second
+
+        return () => clearInterval(intervalId); // Cleanup on unmount
     }, []);
 
     const handleClearAllAppointments = () => {
