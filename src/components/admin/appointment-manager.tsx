@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch, updateDoc, getDoc } from "firebase/firestore";
+import { collection, doc, orderBy, query, updateDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import emailjs from '@emailjs/browser';
 
@@ -47,29 +47,8 @@ export function AppointmentManager() {
         setConfirmingId(app.id);
 
         try {
-            const batch = writeBatch(firestore);
             const appRef = doc(firestore, 'appointments', app.id);
-            batch.update(appRef, { status: 'confirmed' });
-
-            const trackedDocRef = doc(firestore, "tracked_documents", app.referenceNumber);
-            const trackedDocSnap = await getDoc(trackedDocRef);
-
-            if (!trackedDocSnap.exists()) {
-                const newRecordData = {
-                    documentNumber: app.referenceNumber,
-                    name: app.fullName,
-                    email: app.email,
-                    status: "Pending",
-                    updates: [{
-                        date: new Date(),
-                        description: "Appointment confirmed. Document is being processed."
-                    }],
-                    createdAt: new Date(),
-                };
-                batch.set(trackedDocRef, newRecordData);
-            }
-            
-            await batch.commit();
+            await updateDoc(appRef, { status: 'confirmed' });
             
             const emailjsServiceId = 'service_o3h8cg8';
             const emailjsTemplateId = 'template_m5ohcab';
