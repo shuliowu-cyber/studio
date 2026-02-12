@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import 'react-day-picker/dist/style.css';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -67,30 +67,32 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     };
     
     return (
-        <Card>
+        <Card className="flex flex-col">
             <CardHeader>
                 <CardTitle>{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
-                    <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} />
+            <CardContent className="flex-grow grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
+                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor={`interval-${office.id}`}>Time Slot Interval (minutes)</Label>
+                        <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
+                            <SelectTrigger id={`interval-${office.id}`}>
+                                <SelectValue placeholder="Select interval" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="15">15 minutes</SelectItem>
+                                <SelectItem value="30">30 minutes</SelectItem>
+                                <SelectItem value="45">45 minutes</SelectItem>
+                                <SelectItem value="60">60 minutes</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor={`interval-${office.id}`}>Time Slot Interval (minutes)</Label>
-                    <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
-                        <SelectTrigger id={`interval-${office.id}`}>
-                            <SelectValue placeholder="Select interval" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="15">15 minutes</SelectItem>
-                            <SelectItem value="30">30 minutes</SelectItem>
-                            <SelectItem value="45">45 minutes</SelectItem>
-                            <SelectItem value="60">60 minutes</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-2">
+                 <div className="space-y-2">
                     <Label>Blackout Dates</Label>
                     <Calendar
                         mode="multiple"
@@ -99,10 +101,12 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                         className="rounded-md border"
                     />
                 </div>
-                <Button onClick={handleSave} disabled={isSaving} className="w-full">
+            </CardContent>
+            <CardFooter>
+                 <Button onClick={handleSave} disabled={isSaving} className="w-full">
                     {isSaving ? <Loader2 className="animate-spin" /> : "Save Settings"}
                 </Button>
-            </CardContent>
+            </CardFooter>
         </Card>
     );
 }
@@ -127,7 +131,7 @@ export function OfficeSettings() {
             <CardDescription>
                 Control daily appointment limits, slot durations, and non-working days for each office.
             </CardDescription>
-            <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-8 md:grid-cols-1 lg:grid-cols-2">
                 {governmentOffices.map(office => (
                     <OfficeSettingManager key={office.id} office={office} initialSettings={settingsMap.get(office.id)} />
                 ))}
