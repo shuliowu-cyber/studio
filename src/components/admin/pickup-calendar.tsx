@@ -4,32 +4,24 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { pickupEvents as allEvents } from '@/lib/data';
 import { Plus } from "lucide-react";
 
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { EventContentArg } from "@fullcalendar/core";
+import { EventContentArg, EventInput } from "@fullcalendar/core";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { sendEmail } from "@/ai/flows/send-email-flow";
 
-const initialCalendarEvents = allEvents.map(event => ({
-    title: event.text,
-    start: event.date,
-    allDay: true,
-    backgroundColor: event.status === 'pending' ? 'hsl(var(--destructive))' : '#16a34a',
-    borderColor: event.status === 'pending' ? 'hsl(var(--destructive))' : '#16a34a',
-}));
-
 function renderEventContent(eventInfo: EventContentArg) {
   return (
     <div className="truncate px-1 py-px text-white text-[10px] leading-tight rounded w-full">
-      {eventInfo.event.title}
+      <b>{eventInfo.timeText}</b>
+      <p className="text-white/80">{eventInfo.event.title}</p>
     </div>
   )
 }
@@ -37,17 +29,27 @@ function renderEventContent(eventInfo: EventContentArg) {
 export function PickupCalendar() {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [docNumber, setDocNumber] = useState('');
-    const [studentName, setStudentName] = useState('');
+    const [name, setName] = useState('');
     const [contactInfo, setContactInfo] = useState('');
     const [pickupDateTime, setPickupDateTime] = useState('');
-    const [events, setEvents] = useState(initialCalendarEvents);
+    const [events, setEvents] = useState<EventInput[]>([]);
     const { toast } = useToast();
 
     const handleAddEvent = async () => {
-        if (!docNumber || !studentName || !contactInfo || !pickupDateTime) {
+        if (!docNumber || !name || !contactInfo || !pickupDateTime) {
             toast({
                 title: "Missing Information",
                 description: "Please fill out all fields to add the event.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const newEventDate = new Date(pickupDateTime);
+        if (isNaN(newEventDate.getTime())) {
+            toast({
+                title: "Invalid Date",
+                description: "Please enter a valid date and time.",
                 variant: "destructive",
             });
             return;
@@ -58,10 +60,10 @@ export function PickupCalendar() {
                 to: contactInfo,
                 subject: `Pickup Notification: Your Document "${docNumber}" is Scheduled`,
                 body: `
-                    <p>Dear ${studentName},</p>
+                    <p>Dear ${name},</p>
                     <p>This is a notification regarding your document with reference number <strong>${docNumber}</strong>.</p>
                     <p>It has been scheduled for pickup on:</p>
-                    <p><strong>${pickupDateTime}</strong></p>
+                    <p><strong>${newEventDate.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}</strong></p>
                     <p>Please arrive at the designated office at your scheduled time. Thank you.</p>
                     <br/>
                     <p>Sincerely,</p>
@@ -74,14 +76,11 @@ export function PickupCalendar() {
                     title: "Event Added & Notified",
                     description: `An email notification has been sent to ${contactInfo}.`,
                 });
-
-                const newEventDate = new Date(pickupDateTime);
-                const isValidDate = !isNaN(newEventDate.getTime());
                 
-                const newEvent = {
-                    title: `${docNumber} - ${studentName.slice(0, 3)}`,
-                    start: isValidDate ? newEventDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-                    allDay: true,
+                const newEvent: EventInput = {
+                    title: `${docNumber} - ${name}`,
+                    start: newEventDate,
+                    allDay: false,
                     backgroundColor: '#16a34a',
                     borderColor: '#16a34a',
                 };
@@ -105,7 +104,7 @@ export function PickupCalendar() {
 
         setIsAddDialogOpen(false);
         setDocNumber('');
-        setStudentName('');
+        setName('');
         setContactInfo('');
         setPickupDateTime('');
     };
@@ -131,16 +130,16 @@ export function PickupCalendar() {
                                 <Input id="doc-number" placeholder="e.g., T-12345" value={docNumber} onChange={e => setDocNumber(e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="student-name">Student Name</Label>
-                                <Input id="student-name" placeholder="e.g., Juan Dela Cruz" value={studentName} onChange={e => setStudentName(e.target.value)} />
+                                <Label htmlFor="name">Name</Label>
+                                <Input id="name" placeholder="e.g., Juan Dela Cruz" value={name} onChange={e => setName(e.target.value)} />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="contact-info">Contact Email</Label>
-                                <Input id="contact-info" type="email" placeholder="student@example.com" value={contactInfo} onChange={e => setContactInfo(e.target.value)} />
+                                <Input id="contact-info" type="email" placeholder="juan.cruz@example.com" value={contactInfo} onChange={e => setContactInfo(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="pickup-datetime">Pickup Date & Time</Label>
-                                <Input id="pickup-datetime" placeholder="e.g., February 28, 2026 10:00 AM" value={pickupDateTime} onChange={e => setPickupDateTime(e.target.value)} />
+                                <Input id="pickup-datetime" type="datetime-local" value={pickupDateTime} onChange={e => setPickupDateTime(e.target.value)} />
                             </div>
                         </div>
                         <DialogFooter>
@@ -157,10 +156,9 @@ export function PickupCalendar() {
                     headerToolbar={{
                         left: 'prev,next today',
                         center: 'title',
-                        right: 'dayGridMonth,timeGridWeek'
+                        right: 'dayGridMonth,timeGridWeek,timeGridDay'
                     }}
-                    initialView="dayGridMonth"
-                    initialDate="2026-02-01"
+                    initialView="timeGridWeek"
                     events={events}
                     editable={true}
                     selectable={true}
@@ -169,6 +167,7 @@ export function PickupCalendar() {
                     weekends={true}
                     eventContent={renderEventContent}
                     height="650px"
+                    nowIndicator={true}
                 />
             </Card>
         </div>

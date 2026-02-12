@@ -18,6 +18,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { collection, doc, orderBy, query, writeBatch, setDoc, updateDoc, arrayUnion } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { PickupCalendar } from "@/components/admin/pickup-calendar";
 
 type Appointment = {
     id: string;
@@ -383,8 +384,9 @@ export function AdminDashboard() {
                     </Tabs>
                 </div>
             </div>
+            <div className="mt-8">
+                <PickupCalendar />
+            </div>
         </div>
     );
 }
-
-    
