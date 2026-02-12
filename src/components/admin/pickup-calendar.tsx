@@ -150,15 +150,15 @@ export function PickupCalendar() {
                 </Dialog>
             </div>
             
-            <Card className="p-4 [&_.fc]:text-sm [&_.fc-event]:py-1 [&_.fc-event]:px-2 [&_.fc-event]:text-xs [&_.fc-daygrid-event]:rounded-md">
+            <Card className="p-2 [&_.fc]:text-xs [&_.fc-event]:py-0.5 [&_.fc-event]:px-1 [&_.fc-event]:text-[10px] [&_.fc-daygrid-event]:rounded">
                 <FullCalendar
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
                     headerToolbar={{
                         left: 'prev,next today',
                         center: 'title',
-                        right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                        right: 'dayGridMonth,timeGridWeek'
                     }}
-                    initialView="timeGridWeek"
+                    initialView="dayGridMonth"
                     events={events}
                     editable={true}
                     selectable={true}
