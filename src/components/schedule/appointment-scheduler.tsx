@@ -227,8 +227,8 @@ export function AppointmentScheduler() {
 
         while (currentTime < endTime) {
             let inBreak = false;
-            if (breakStartTime && breakEndTime) {
-                if (currentTime >= breakStartTime && currentTime < breakEndTime) {
+            if (breakStartTime && breakEnd) {
+                if (currentTime >= breakStartTime && currentTime < breakEnd) {
                     inBreak = true;
                 }
             }
