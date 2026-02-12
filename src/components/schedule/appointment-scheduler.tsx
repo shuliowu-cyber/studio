@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { adminAppointmentsStore } from '@/lib/data';
 
 // Complete government offices data with details
 const governmentOffices = [
@@ -94,122 +96,7 @@ const mockSlots = {
   "Engineering Office": ["2025-03-29 13:00", "2025-03-29 14:00", "2025-03-30 09:00"]
 };
 
-// Global in-memory storage for admin (no Firestore)
-let adminAppointmentsStore: any[] = [];
-
 type Office = typeof governmentOffices[0];
-
-// Admin Dashboard Component (Real-time, using in-memory data)
-const AdminDashboard = ({ appointments, onClearAll }: { appointments: any[], onClearAll: () => void }) => {
-  const [adminView, setAdminView] = useState(false);
-  
-  if (!adminView) {
-    return (
-      <div className="fixed bottom-4 right-4 z-50">
-        <Button
-          onClick={() => setAdminView(true)}
-          data-admin-button
-          className="shadow-lg hover:scale-105 transition-transform"
-        >
-          <Users size={18} />
-          Admin Panel ({appointments.length})
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 overflow-y-auto p-4 md:p-6 z-50">
-      <div className="max-w-6xl mx-auto">
-        <Card className="shadow-xl">
-          <CardHeader>
-              <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                      <Users size={24} />
-                      Admin Dashboard - All Appointments
-                  </CardTitle>
-                  <div className="flex items-center gap-3">
-                      {appointments.length > 0 && (
-                          <Button
-                          onClick={onClearAll}
-                          variant="destructive"
-                          size="sm"
-                          >
-                          Clear All
-                          </Button>
-                      )}
-                      <Button
-                          onClick={() => setAdminView(false)}
-                          variant="ghost"
-                      >
-                          Close
-                      </Button>
-                  </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {appointments.length === 0 ? (
-                <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions will appear here instantly.</p>
-              ) : (
-                appointments.map((app: any) => (
-                  <Card key={app.id}>
-                      <CardContent className="p-4">
-                          <div className="flex items-start justify-between">
-                              <div>
-                              <h3 className="font-bold text-lg">
-                                  {app.fullName}
-                              </h3>
-                              <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                                  <p className="flex items-center gap-2">
-                                  <Mail size={14} />
-                                  {app.email}
-                                  </p>
-                                  <p className="flex items-center gap-2">
-                                  <PhoneCall size={14} />
-                                  {app.contactNumber}
-                                  </p>
-                                  <p>
-                                  <span className="font-semibold text-foreground">Office:</span> {app.office}
-                                  </p>
-                                  <p>
-                                  <span className="font-semibold text-foreground">Service:</span> {app.service}
-                                  </p>
-                                  <p>
-                                  <span className="font-semibold text-foreground">Slot:</span> {app.slot}
-                                  </p>
-                                  <p>
-                                  <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
-                                  </p>
-                                  <p className="text-xs mt-2">
-                                  Submitted: {app.timestamp}
-                                  </p>
-                                  <p className="text-xs font-semibold">
-                                  Reference: {app.id}
-                                  </p>
-                              </div>
-                              </div>
-                              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white">
-                              {app.status || 'confirmed'}
-                              </span>
-                          </div>
-                      </CardContent>
-                  </Card>
-                ))
-              )}
-            </div>
-          </CardContent>
-          <CardFooter>
-               <div className="text-xs text-right w-full text-muted-foreground">
-                  Total appointments: {appointments.length} | Live in-memory storage (no database)
-              </div>
-          </CardFooter>
-        </Card>
-      </div>
-    </div>
-  );
-};
-
 
 export function AppointmentScheduler() {
   const router = useRouter();
@@ -232,12 +119,6 @@ export function AppointmentScheduler() {
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   
-  const [adminAppointments, setAdminAppointments] = useState<any[]>([]);
-
-  useEffect(() => {
-    setAdminAppointments([...adminAppointmentsStore]);
-  }, []);
-
   const handleOfficeSelect = (office: Office) => {
     setFormData({ ...formData, office: office.name, service: '', slot: '' });
     setSelectedOfficeObj(office);
@@ -283,15 +164,6 @@ export function AppointmentScheduler() {
     return false;
   };
 
-  const handleClearAllAppointments = () => {
-    adminAppointmentsStore = [];
-    setAdminAppointments([]);
-    toast({
-        title: "Admin data cleared",
-        description: "In-memory appointments have been cleared."
-    })
-  };
-
   const handleSubmitAppointment = async () => {
     if (!formData.office || !formData.service || !formData.slot) {
       toast({
@@ -318,9 +190,8 @@ export function AppointmentScheduler() {
         viewedByAdmin: false
       };
 
-      adminAppointmentsStore = [appointmentData, ...adminAppointmentsStore];
+      adminAppointmentsStore.unshift(appointmentData);
       
-      setAdminAppointments([...adminAppointmentsStore]);
       setSubmissionId(uniqueId);
       
       console.log(`📅 Google Calendar: ${formData.slot} booked for ${formData.office}`);
@@ -568,10 +439,6 @@ export function AppointmentScheduler() {
   return (
     <>
       {renderCurrentStep()}
-      <AdminDashboard 
-        appointments={adminAppointments} 
-        onClearAll={handleClearAllAppointments}
-      />
     </>
   );
 }

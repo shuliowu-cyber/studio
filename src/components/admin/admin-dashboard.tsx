@@ -1,22 +1,23 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { adminRecords as initialRecords } from "@/lib/data";
-import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon } from "lucide-react";
+import { adminRecords as initialRecords, adminAppointmentsStore } from "@/lib/data";
+import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import dynamic from "next/dynamic";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { useToast } from "@/hooks/use-toast";
 
 const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
     ssr: false,
@@ -32,6 +33,21 @@ type Record = {
 };
 
 export function AdminDashboard() {
+    const { toast } = useToast();
+    const [appointments, setAppointments] = useState<any[]>([]);
+
+    useEffect(() => {
+        setAppointments([...adminAppointmentsStore]);
+    }, []);
+
+    const handleClearAllAppointments = () => {
+        adminAppointmentsStore.length = 0; // Clear the original array
+        setAppointments([]);
+        toast({
+            title: "Appointments cleared",
+            description: "In-memory appointments have been cleared."
+        })
+    };
     const [records, setRecords] = useState<Record[]>(initialRecords as Record[]);
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -166,6 +182,76 @@ export function AdminDashboard() {
     
     return (
         <div className="mt-8 space-y-8">
+            <div className="space-y-4">
+                 <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-bold font-headline">Live Appointment Submissions</h2>
+                    {appointments.length > 0 && (
+                        <Button onClick={handleClearAllAppointments} variant="destructive" size="sm">
+                            Clear All Appointments
+                        </Button>
+                    )}
+                </div>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>New Appointments</CardTitle>
+                        <CardDescription>
+                            {appointments.length} new submission(s). This list is in-memory and will clear on refresh.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    <div className="space-y-4">
+                        {appointments.length === 0 ? (
+                        <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
+                        ) : (
+                        appointments.map((app: any) => (
+                            <Card key={app.id}>
+                                <CardContent className="p-4">
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                        <h3 className="font-bold text-lg">
+                                            {app.fullName}
+                                        </h3>
+                                        <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                                            <p className="flex items-center gap-2">
+                                            <Mail size={14} />
+                                            {app.email}
+                                            </p>
+                                            <p className="flex items-center gap-2">
+                                            <PhoneCall size={14} />
+                                            {app.contactNumber}
+                                            </p>
+                                            <p>
+                                            <span className="font-semibold text-foreground">Office:</span> {app.office}
+                                            </p>
+                                            <p>
+                                            <span className="font-semibold text-foreground">Service:</span> {app.service}
+                                            </p>
+                                            <p>
+                                            <span className="font-semibold text-foreground">Slot:</span> {app.slot}
+                                            </p>
+                                            <p>
+                                            <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
+                                            </p>
+                                            <p className="text-xs mt-2">
+                                            Submitted: {app.timestamp}
+                                            </p>
+                                            <p className="text-xs font-semibold">
+                                            Reference: {app.id}
+                                            </p>
+                                        </div>
+                                        </div>
+                                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white">
+                                        {app.status || 'confirmed'}
+                                        </span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))
+                        )}
+                    </div>
+                    </CardContent>
+                </Card>
+            </div>
             <div>
                 <PickupCalendar />
                 <div className="mt-8">

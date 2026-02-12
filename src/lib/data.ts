@@ -1,4 +1,10 @@
 
+/**
+ * Global in-memory storage for appointments created in the scheduler.
+ * This is for demonstration purposes and will be cleared on page refresh.
+ */
+export let adminAppointmentsStore: any[] = [];
+
 export type Office = {
   id: string;
   name: string;
