@@ -10,14 +10,12 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-[#0A101F] text-gray-300">
+    <footer className="w-full bg-[#0A2472] text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
             <Link href="/" className="flex items-center space-x-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary">
-                    <HeartHandshake className="h-6 w-6 text-white" />
-                </div>
+                <HeartHandshake className="h-8 w-8 text-primary" />
                 <span className="font-bold text-xl text-white">
                   LINGAP
                 </span>
@@ -39,7 +37,7 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-bold mb-4 text-white">Quick Links</h3>
             <ul className="space-y-2">
-              <li><Link href="#" className="text-gray-400 hover:text-white">About</Link></li>
+              <li><Link href="/about" className="text-gray-400 hover:text-white">About</Link></li>
               <li><Link href="#" className="text-gray-400 hover:text-white">Help</Link></li>
             </ul>
           </div>
