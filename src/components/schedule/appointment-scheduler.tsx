@@ -128,7 +128,8 @@ export function AppointmentScheduler() {
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   
   useEffect(() => {
-    // Pre-fill user info from localStorage on component mount
+    // Always start at onboarding, but pre-fill data if available
+    setStep('onboarding');
     const savedFullName = localStorage.getItem('fullName');
     const savedEmail = localStorage.getItem('email');
     const savedContactNumber = localStorage.getItem('contactNumber');
@@ -319,7 +320,11 @@ export function AppointmentScheduler() {
                   <Label htmlFor="contactNumber">Contact Number</Label>
                   <Input id="contactNumber" type="tel" value={formData.contactNumber} onChange={(e) => setFormData({...formData, contactNumber: e.target.value})} placeholder="0917 123 4567"/>
                 </div>
-                <div className="flex items-center justify-end pt-4">
+                <div className="flex items-center justify-between pt-4">
+                  <Button variant="outline" onClick={handleBackToHome}>
+                    <ChevronLeft size={18} className="mr-2" />
+                    Back to Home
+                  </Button>
                   <Button
                     onClick={handleContinue}
                     disabled={!formData.fullName || !formData.email || !formData.contactNumber || isUserLoading}
