@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "./theme-toggle";
 
 export default function Header() {
   const pathname = usePathname();
@@ -63,10 +64,7 @@ export default function Header() {
         <div className="flex-1" />
 
         <div className="flex items-center justify-end gap-4">
-          {!isAdminPage && (
-            <>
-            </>
-          )}
+            <ThemeToggle />
         </div>
       </div>
     </header>
