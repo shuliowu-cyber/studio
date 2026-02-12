@@ -13,11 +13,10 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion, getDoc } from "firebase/firestore";
+import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion, getDoc, addDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { PickupCalendar } from "@/components/admin/pickup-calendar";
 import { OfficeSettings } from "./office-settings";
-import { sendEmail } from "@/ai/flows/send-email-flow";
 
 type Appointment = {
     id: string;
@@ -73,6 +72,7 @@ export function AdminDashboard() {
         setConfirmingId(app.id);
 
         try {
+            // Step 1: Update appointment and create tracking document in a batch
             const batch = writeBatch(firestore);
             const appRef = doc(firestore, 'appointments', app.id);
             batch.update(appRef, { status: 'confirmed' });
@@ -96,53 +96,78 @@ export function AdminDashboard() {
             }
             
             await batch.commit();
+            
+            // Step 2: Queue the email by writing to the 'mail' collection for the Trigger Email extension
+            const mailCollection = collection(firestore, 'mail');
+            const mailHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <style>
+                        body { font-family: 'Inter', sans-serif; background: #f8fafc; padding: 24px; }
+                        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 28px; padding: 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.02); border: 1px solid #e2eaf0; }
+                        .badge-confirm { background: #c8f0d9; color: #0e583a; padding: 6px 16px; border-radius: 40px; font-weight: 600; display: inline-block; }
+                        h2 { color: #0a3b5c; margin-top: 0; }
+                        .ref-box { background: #ecf7fd; padding: 16px; border-radius: 18px; font-family: monospace; font-size: 1.1rem; }
+                        .footer { margin-top: 32px; font-size: 0.8rem; color: #6b8a99; text-align: center; border-top: 1px solid #dde7f0; padding-top: 24px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="container">
+                        <div style="text-align: center; margin-bottom: 24px;">
+                            <span class="badge-confirm">✅ CONFIRMED</span>
+                        </div>
+                        <h2>Hello, ${app.fullName}!</h2>
+                        <p>Your appointment has been <strong style="color: #1f7b4d;">confirmed</strong> and your document is now ready for pickup.</p>
+                        
+                        <div style="background: #f1f9fc; border-radius: 20px; padding: 24px; margin: 24px 0;">
+                            <h3 style="margin-top: 0; color: #0a3b5c;">📋 Appointment Details</h3>
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr><td style="padding: 8px 0; color: #3a6579;">Reference:</td><td style="font-weight: 700;">${app.referenceNumber}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #3a6579;">Office:</td><td>${app.office}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #3a6579;">Service:</td><td>${app.service}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #3a6579;">Schedule:</td><td>${app.slot}</td></tr>
+                            </table>
+                        </div>
 
-            const emailResult = await sendEmail({
-                to: app.email,
-                subject: `Appointment Confirmed: Your document is ready for pickup (Ref: ${app.referenceNumber})`,
-                body: `
-                    <div style="font-family: sans-serif; line-height: 1.6;">
-                        <h2>LINGAP Connect - Appointment Confirmed</h2>
-                        <p>Dear ${app.fullName},</p>
-                        <p>Great news! Your appointment with the <strong>${app.office}</strong> has been confirmed, and your document is now ready for pickup.</p>
-                        <p>Please remember to bring all necessary identification and any listed requirements when you come to collect your document.</p>
-                        <hr>
-                        <h3>Your Appointment Details:</h3>
-                        <ul>
-                            <li><strong>Reference Number:</strong> ${app.referenceNumber}</li>
-                            <li><strong>Service:</strong> ${app.service}</li>
-                            <li><strong>Scheduled Slot:</strong> ${app.slot}</li>
-                        </ul>
-                        <hr>
-                        <p>Thank you for using LINGAP Connect to streamline your public service needs.</p>
-                        <br/>
-                        <p>Sincerely,</p>
-                        <p><strong>The LINGAP Team</strong></p>
+                        <div style="background: #fef9e7; border-left: 6px solid #f1c40f; padding: 20px; border-radius: 16px; margin: 24px 0;">
+                            <strong>📎 Ready for Pickup</strong>
+                            <p style="margin-bottom: 0;">Please bring valid ID and requirements to the municipal office.</p>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 32px;">
+                            <a href="https://lingap.gov.ph/track?ref=${app.referenceNumber}" style="background: #1e4e6c; color: white; padding: 12px 32px; border-radius: 40px; text-decoration: none; font-weight: 600;">Track Document</a>
+                        </div>
+                        <div class="footer">
+                            LINGAP Municipal Appointment System<br>This is an automated message.
+                        </div>
                     </div>
-                `
+                </body>
+                </html>
+            `;
+
+            await addDoc(mailCollection, {
+                to: [app.email],
+                message: {
+                    subject: `✅ Your LINGAP Appointment is Confirmed (Ref: ${app.referenceNumber})`,
+                    html: mailHtml,
+                },
             });
 
-            if (emailResult.success) {
-                toast({
-                    title: "Appointment Confirmed & Notified",
-                    description: `${app.fullName}'s appointment is confirmed and an email has been sent.`,
-                    variant: 'default',
-                    className: 'bg-green-100 dark:bg-green-800'
-                });
-            } else {
-                 toast({
-                    title: "Appointment Confirmed (Email Failed)",
-                    description: `Appointment confirmed, but failed to send email: ${emailResult.message}`,
-                    variant: 'destructive',
-                });
-            }
+            toast({
+                title: "Appointment Confirmed & Email Queued",
+                description: `${app.fullName}'s confirmation email has been queued for sending.`,
+                variant: 'default',
+                className: 'bg-green-100 dark:bg-green-800'
+            });
+
 
         } catch (error: any) {
             console.error("Failed to confirm appointment:", error);
             toast({
                 variant: 'destructive',
                 title: 'Confirmation Failed',
-                description: error.message || 'Could not confirm the appointment.',
+                description: error.message || 'Could not confirm the appointment or queue the email.',
             });
         } finally {
             setConfirmingId(null);
@@ -350,6 +375,9 @@ export function AdminDashboard() {
                     </Card>
                 </div>
             </Tabs>
+            <div className="mt-8">
+                 <PickupCalendar />
+             </div>
              <div className="mt-8">
                 <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
                 <Tabs defaultValue="active">
@@ -373,14 +401,11 @@ export function AdminDashboard() {
                 </Tabs>
             </div>
              <div className="mt-8">
-                 <h2 className="text-2xl font-bold font-headline">Schedule Document Pickup</h2>
-                 <p className="text-muted-foreground mb-4">Manually schedule a pickup and send an email notification.</p>
-                 <PickupCalendar />
-             </div>
-             <div className="mt-8">
                  <OfficeSettings />
              </div>
          </div>
     );
+
+    
 
     
