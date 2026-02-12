@@ -405,7 +405,11 @@ export function AppointmentScheduler() {
                     <ChevronLeft size={16} className="mr-1" />
                     Back to Home
                   </Button>
-                  <Button onClick={handleContinue}>
+                  <Button
+                    onClick={handleContinue}
+                    disabled={!formData.fullName || !formData.email || !formData.contactNumber}
+                    className="disabled:bg-[hsl(52,90%,80%)] disabled:opacity-100"
+                  >
                     Continue
                     <Check size={18} className="ml-2" />
                   </Button>
