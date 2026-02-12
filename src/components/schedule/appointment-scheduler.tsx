@@ -391,12 +391,23 @@ export function AppointmentScheduler() {
               <CardContent className="space-y-6">
                 <div className="space-y-2">
                   <Label>Choose a Service</Label>
-                  <Select onValueChange={(value) => setFormData({...formData, service: value})} value={formData.service}>
-                    <SelectTrigger><SelectValue placeholder="Select Service" /></SelectTrigger>
-                    <SelectContent>
-                      {availableServices.map(service => (<SelectItem key={service} value={service}>{service}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {selectedOfficeObj?.services.map((service) => (
+                      <Card
+                        key={service.name}
+                        onClick={() => setFormData({ ...formData, service: service.name })}
+                        className={cn(
+                          'cursor-pointer transition-all hover:shadow-lg',
+                          formData.service === service.name ? 'border-primary ring-2 ring-primary' : 'border-border'
+                        )}
+                      >
+                        <CardContent className="p-4 flex items-center justify-between">
+                          <h4 className="font-semibold">{service.name}</h4>
+                          {formData.service === service.name && <CheckCircle className="h-5 w-5 text-primary" />}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
                 
                 {requirements.length > 0 && (
