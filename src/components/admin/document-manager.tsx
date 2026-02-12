@@ -1,17 +1,27 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Check, Loader2 } from "lucide-react";
+import { ArrowUpDown, Search, Check, Loader2, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { collection, doc, orderBy, query, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, doc, orderBy, query, updateDoc, arrayUnion, setDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from "@/components/ui/label";
 
 type TrackedDocument = {
     id: string;
@@ -27,6 +37,9 @@ export function DocumentManager() {
     const { toast } = useToast();
     const { firestore } = useFirebase();
     const [searchTerm, setSearchTerm] = useState("");
+    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [newDocData, setNewDocData] = useState({ documentNumber: '', name: '', email: '' });
+    const [isCreating, setIsCreating] = useState(false);
 
     const trackedDocsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -34,6 +47,43 @@ export function DocumentManager() {
     }, [firestore]);
 
     const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
+
+    const handleCreateDocument = async () => {
+        if (!firestore) return;
+        if (!newDocData.documentNumber || !newDocData.name || !newDocData.email) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please fill out all fields.',
+            });
+            return;
+        }
+        setIsCreating(true);
+
+        try {
+            const docId = newDocData.documentNumber.toUpperCase();
+            const docRef = doc(firestore, "tracked_documents", docId);
+            const newUpdate = {
+                date: new Date(),
+                description: 'Document tracking initiated.'
+            };
+            await setDoc(docRef, {
+                ...newDocData,
+                documentNumber: docId,
+                status: 'Pending',
+                createdAt: new Date(),
+                updates: [newUpdate]
+            });
+            toast({ title: 'Document Added', description: `Tracking for ${docId} has started.` });
+            setIsAddDialogOpen(false);
+            setNewDocData({ documentNumber: '', name: '', email: '' });
+        } catch (err: any) {
+            console.error(err);
+            toast({ variant: 'destructive', title: 'Creation failed', description: err.message });
+        } finally {
+            setIsCreating(false);
+        }
+    };
 
     const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
         if (!firestore) return;
@@ -141,14 +191,79 @@ export function DocumentManager() {
                         <TabsTrigger value="active">Active</TabsTrigger>
                         <TabsTrigger value="archived">Archived</TabsTrigger>
                     </TabsList>
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="Search by name, email, or number..." 
-                            className="pl-10 w-64"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
+                    <div className="flex items-center gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Search by name, email, or number..." 
+                                className="pl-10 w-64"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                            <DialogTrigger asChild>
+                                <Button>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add Tracked Docs
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                    <DialogTitle>Add New Tracked Document</DialogTitle>
+                                    <DialogDescription>
+                                       Manually create a new document record to be tracked. The initial status will be 'Pending'.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="doc-number">Document Number</Label>
+                                        <Input
+                                            id="doc-number"
+                                            placeholder="e.g., T-12345"
+                                            value={newDocData.documentNumber}
+                                            onChange={(e) => setNewDocData({ ...newDocData, documentNumber: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="name">Full Name</Label>
+                                        <Input
+                                            id="name"
+                                            placeholder="e.g., Juan Dela Cruz"
+                                            value={newDocData.name}
+                                            onChange={(e) => setNewDocData({ ...newDocData, name: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="email">Contact Email</Label>
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            placeholder="juan.cruz@example.com"
+                                            value={newDocData.email}
+                                            onChange={(e) => setNewDocData({ ...newDocData, email: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button
+                                        onClick={() => setIsAddDialogOpen(false)}
+                                        variant="outline"
+                                        disabled={isCreating}
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button onClick={handleCreateDocument} disabled={isCreating}>
+                                        {isCreating ? (
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <Plus className="mr-2 h-4 w-4" />
+                                        )}
+                                        {isCreating ? 'Adding...' : 'Add Document'}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </div>
                 <TabsContent value="active">{renderTable(true)}</TabsContent>
