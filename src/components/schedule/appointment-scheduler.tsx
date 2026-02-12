@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle, Download, AlertCircle, Calendar, ChevronLeft, Loader2, Check } from 'lucide-react';
+import { CheckCircle, Download, AlertCircle, Calendar, ChevronLeft, Loader2, Check, Clock } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,7 +60,7 @@ export function AppointmentScheduler() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
 
   // State for fetching and managing appointments by month
-  const [displayedMonth, setDisplayedMonth = useState(startOfMonth(new Date()));
+  const [displayedMonth, setDisplayedMonth] = useState(startOfMonth(new Date()));
   const [monthlyAppointments, setMonthlyAppointments] = useState<any[]>([]);
   const [isLoadingMonthlyAppointments, setIsLoadingMonthlyAppointments] = useState(false);
 
@@ -223,7 +223,7 @@ export function AppointmentScheduler() {
         const endTime = set(date, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
 
         const breakStartTime = workingHours.breakStart ? set(date, { hours: Number(workingHours.breakStart.split(':')[0]), minutes: Number(workingHours.breakStart.split(':')[1])}) : null;
-        const breakEndTime = workingHours.breakEnd ? set(date, { hours: Number(workingHours.breakEnd.split(':')[0]), minutes: Number(workingHours.breakEnd.split(':')[1])}) : null;
+        const breakEnd = workingHours.breakEnd ? set(date, { hours: Number(workingHours.breakEnd.split(':')[0]), minutes: Number(workingHours.breakEnd.split(':')[1])}) : null;
 
         while (currentTime < endTime) {
             let inBreak = false;
@@ -629,5 +629,3 @@ export function AppointmentScheduler() {
     </>
   );
 }
-
-    
