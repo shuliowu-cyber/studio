@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check } from 'lucide-react';
+import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, BookUser, HeartHandshake, HeartPulse, DraftingCompass, HardHat } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,8 +19,10 @@ const governmentOffices = [
   {
     id: 'mayor',
     name: "Mayor's Office",
+    icon: Landmark,
     description: "Office of the Municipal Mayor for executive concerns and municipal governance.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0101",
     emergency: false,
     services: [
       { name: "Business Permit", requirements: ["Valid ID", "Barangay Clearance", "Proof of Business"] },
@@ -30,8 +32,10 @@ const governmentOffices = [
   {
     id: 'civil',
     name: "Municipal Civil Registrar Office",
+    icon: BookUser,
     description: "For birth, marriage, and death certificate applications and registrations.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0102",
     emergency: false,
     services: [
       { name: "Birth Certificate", requirements: ["Valid ID", "Affidavit of Delay"] },
@@ -42,8 +46,10 @@ const governmentOffices = [
   {
     id: 'mswd',
     name: "Municipal Social Welfare & Development",
+    icon: HeartHandshake,
     description: "Social services, financial assistance, and community development programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0103",
     emergency: false,
     services: [
       { name: "Financial Assistance", requirements: ["Valid ID", "Barangay Indigency"] },
@@ -53,8 +59,10 @@ const governmentOffices = [
   {
     id: 'health',
     name: "Municipal Health Office",
+    icon: HeartPulse,
     description: "Health services, medical consultations, and public health programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0104",
     emergency: true,
     emergencyHours: "Emergency: 24/7",
     services: [
@@ -65,8 +73,10 @@ const governmentOffices = [
   {
     id: 'planning',
     name: "Municipal Planning & Development",
+    icon: DraftingCompass,
     description: "Zoning, land use planning, and development permits and clearances.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0105",
     emergency: false,
     services: [
       { name: "Zoning Clearance", requirements: ["Valid ID", "Land Title", "Survey Plan"] },
@@ -76,8 +86,10 @@ const governmentOffices = [
   {
     id: 'engineering',
     name: "Engineering Office",
+    icon: HardHat,
     description: "Infrastructure projects, building permits, and engineering services.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
+    hotline: "(056) 555-0106",
     emergency: false,
     services: [
       { name: "Building Permit", requirements: ["Valid ID", "Architectural Plans", "Structural Plans"] },
@@ -310,34 +322,39 @@ export function AppointmentScheduler() {
               </Button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {governmentOffices.map((office) => (
-                <Card key={office.id} className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.4)]" onClick={() => handleOfficeSelect(office)}>
-                  <CardHeader>
-                    <CardTitle>{office.name}</CardTitle>
-                    <CardDescription>{office.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-grow space-y-2">
-                    <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Clock size={16} className="flex-shrink-0 mt-0.5" />
-                      <span>{office.hours}</span>
+              {governmentOffices.map((office) => {
+                const Icon = office.icon;
+                return (
+                    <Card
+                    key={office.id}
+                    className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.4)] overflow-hidden"
+                    onClick={() => handleOfficeSelect(office)}
+                    >
+                    <CardContent className="p-6">
+                        <Icon className="h-10 w-10 text-primary mb-4" />
+                        <h3 className="text-xl font-bold">{office.name}</h3>
+                        <p className="text-muted-foreground mt-2 text-sm">{office.description}</p>
+                    </CardContent>
+                    <div className="bg-[#040720] text-gray-300 p-6 mt-auto flex-col items-start space-y-4">
+                        <div>
+                        <h4 className="font-bold text-sm text-white">Office Hours</h4>
+                        <p className="text-sm text-gray-400 flex items-center gap-2 mt-1">
+                            <Clock size={14} /> <span>{office.hours}</span>
+                        </p>
+                        </div>
+                        <div>
+                        <h4 className="font-bold text-sm text-white">Hotline</h4>
+                        <p className="text-sm text-gray-400 flex items-center gap-2 mt-1">
+                            <Phone size={14} /> <span>{office.hotline}</span>
+                        </p>
+                        </div>
+                        {office.emergency && office.emergencyHours && (
+                        <div className="text-sm text-amber-400 pt-2">{office.emergencyHours}</div>
+                        )}
                     </div>
-                    {office.emergency && (
-                      <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <Phone size={16} className="flex-shrink-0 mt-0.5" />
-                        <span>{office.emergencyHours}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                  <CardFooter>
-                    <div className="flex justify-end w-full">
-                      <span className="flex items-center gap-1 text-sm font-semibold text-primary">
-                        Select Office
-                        <ChevronRight size={16} />
-                      </span>
-                    </div>
-                  </CardFooter>
-                </Card>
-              ))}
+                    </Card>
+                )
+              })}
             </div>
           </div>
         );
