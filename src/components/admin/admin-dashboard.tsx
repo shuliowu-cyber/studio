@@ -386,13 +386,11 @@ export function AdminDashboard() {
                 </div>
             </div>
             <div className="mt-8">
-                <OfficeSettings />
+                <PickupCalendar />
             </div>
             <div className="mt-8">
-                <PickupCalendar />
+                <OfficeSettings />
             </div>
         </div>
     );
 }
-
-    
