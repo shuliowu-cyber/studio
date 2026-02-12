@@ -500,12 +500,7 @@ export function AppointmentScheduler() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-3 rounded-md bg-secondary text-secondary-foreground text-sm">
-                  <p className="font-semibold">Notification sent to:</p>
-                  <ul className="list-disc pl-5 mt-1">
-                      <li>{formData.email} (Guest)</li>
-                      <li>Admin Dashboard (instant)</li>
-                      <li>Secretary/Admin (email)</li>
-                  </ul>
+                  <p>Notification sent to: <span className="font-semibold">lingap.bulan@gmail.com</span></p>
                   <p className="text-xs mt-1">✓ Data saved to central Firestore database</p>
                 </div>
                 <Button onClick={handleDownloadForm} className="w-full">
