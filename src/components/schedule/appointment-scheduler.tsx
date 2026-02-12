@@ -1,108 +1,35 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat, FileSearch, ArrowRight } from 'lucide-react';
+import { CheckCircle, Download, AlertCircle, Calendar, Clock, ChevronLeft, Loader2, Check, ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useFirebase, useUser } from '@/firebase';
+import { useFirebase, useUser, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, onSnapshot, query, where, Timestamp, getDocs } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrackerForm } from "@/components/tracker/tracker-form";
+import { governmentOffices, Office, WorkingHours } from '@/lib/offices';
+import { addMinutes, format, set, startOfDay, endOfDay, parse } from 'date-fns';
+import { DayPicker } from 'react-day-picker';
+import 'react-day-picker/dist/style.css';
 
 
-// Complete government offices data with details
-const governmentOffices = [
-  {
-    id: 'mayor',
-    name: "Mayor's Office",
-    icon: Landmark,
-    description: "Office of the Municipal Mayor for executive concerns and municipal governance.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    services: [
-      { name: "Business Permit", requirements: ["Valid ID", "Barangay Clearance", "Proof of Business"] },
-      { name: "Complaint Desk", requirements: ["Affidavit of Complaint", "Valid ID"] }
-    ]
-  },
-  {
-    id: 'civil',
-    name: "Municipal Civil Registrar Office",
-    icon: FileText,
-    description: "For birth, marriage, and death certificate applications and registrations.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    services: [
-      { name: "Birth Certificate", requirements: ["Valid ID", "Affidavit of Delay"] },
-      { name: "Marriage Certificate", requirements: ["Valid ID", "Marriage Contract"] },
-      { name: "Death Certificate", requirements: ["Valid ID", "Medical Certificate"] }
-    ]
-  },
-  {
-    id: 'mswd',
-    name: "Municipal Social Welfare & Development",
-    icon: Users,
-    description: "Social services, financial assistance, and community development programs.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    services: [
-      { name: "Financial Assistance", requirements: ["Valid ID", "Barangay Indigency"] },
-      { name: "Senior Citizen Benefits", requirements: ["Senior Citizen ID", "Valid ID"] }
-    ]
-  },
-  {
-    id: 'health',
-    name: "Municipal Health Office",
-    icon: Stethoscope,
-    description: "Health services, medical consultations, and public health programs.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    emergency: true,
-    emergencyHours: "Emergency: 24/7",
-    services: [
-      { name: "Medical Consultation", requirements: ["Valid ID", "Health Card"] },
-      { name: "Vaccination", requirements: ["Valid ID", "Vaccination Record"] }
-    ]
-  },
-  {
-    id: 'planning',
-    name: "Municipal Planning & Development",
-    icon: DraftingCompass,
-    description: "Zoning, land use planning, and development permits and clearances.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    services: [
-      { name: "Zoning Clearance", requirements: ["Valid ID", "Land Title", "Survey Plan"] },
-      { name: "Development Permit", requirements: ["Valid ID", "Building Plans", "Environmental Clearance"] }
-    ]
-  },
-  {
-    id: 'engineering',
-    name: "Engineering Office",
-    icon: HardHat,
-    description: "Infrastructure projects, building permits, and engineering services.",
-    hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    services: [
-      { name: "Building Permit", requirements: ["Valid ID", "Architectural Plans", "Structural Plans"] },
-      { name: "Fencing Permit", requirements: ["Valid ID", "Lot Plan", "Barangay Clearance"] }
-    ]
-  }
-];
-
-// Mock Google Calendar slots
-const mockSlots = {
-  "Mayor's Office": ["2026-03-20 09:00 AM", "2026-03-20 10:00 AM", "2026-03-21 09:00 AM"],
-  "Municipal Civil Registrar Office": ["2026-03-22 09:00 AM", "2026-03-22 10:00 AM", "2026-03-23 09:00 AM"],
-  "Municipal Social Welfare & Development": ["2026-03-24 01:00 PM", "2026-03-24 02:00 PM", "2026-03-25 09:00 AM"],
-  "Municipal Health Office": ["2026-03-26 08:00 AM", "2026-03-26 09:00 AM", "2026-03-26 10:00 AM"],
-  "Municipal Planning & Development": ["2026-03-27 10:00 AM", "2026-03-27 11:00 AM", "2026-03-28 09:00 AM"],
-  "Engineering Office": ["2026-03-29 01:00 PM", "2026-03-29 02:00 PM", "2026-03-30 09:00 AM"]
+type OfficeSettingsData = {
+    id?: string;
+    dailyQuota: number;
+    slotInterval: number;
+    blackoutDates: string[]; // YYYY-MM-DD
 };
 
-type Office = typeof governmentOffices[0];
 
 export function AppointmentScheduler() {
   const router = useRouter();
@@ -122,12 +49,20 @@ export function AppointmentScheduler() {
   const [selectedOfficeObj, setSelectedOfficeObj] = useState<Office | null>(null);
   const [availableServices, setAvailableServices] = useState<string[]>([]);
   const [requirements, setRequirements] = useState<string[]>([]);
-  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [confirmedAppointmentData, setConfirmedAppointmentData] = useState<any | null>(null);
   
+  // New state for dynamic scheduling
+  const [settings, setSettings] = useState<OfficeSettingsData | null>(null);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [appointmentsOnDate, setAppointmentsOnDate] = useState<any[]>([]);
+  const [isLoadingAppointments, setIsLoadingAppointments] = useState(false);
+  const [fullyBookedDates, setFullyBookedDates] = useState<Date[]>([]);
+
+
   useEffect(() => {
     // Always start at onboarding, but pre-fill data if available
     setStep('onboarding');
@@ -150,11 +85,60 @@ export function AppointmentScheduler() {
     }
   }, [user, isUserLoading, auth]);
 
+  // Fetch settings when an office is selected
+  useEffect(() => {
+    if (!firestore || !selectedOfficeObj) return;
+
+    setIsLoadingSettings(true);
+    setSettings(null);
+    setSelectedDate(undefined); // Reset date on office change
+    
+    const settingsRef = doc(firestore, 'office_settings', selectedOfficeObj.id);
+    const unsub = onSnapshot(settingsRef, (docSnap) => {
+        if (docSnap.exists()) {
+            setSettings(docSnap.data() as OfficeSettingsData);
+        } else {
+            // Provide default settings if none are configured in the admin panel
+            setSettings({ dailyQuota: 20, slotInterval: 30, blackoutDates: [] });
+            console.warn(`No appointment settings found for ${selectedOfficeObj.name}. Using defaults.`);
+        }
+        setIsLoadingSettings(false);
+    });
+    return () => unsub();
+  }, [firestore, selectedOfficeObj]);
+
+  // Fetch appointments for a selected date
+  useEffect(() => {
+      if (!firestore || !selectedOfficeObj || !selectedDate) {
+          setAppointmentsOnDate([]);
+          return;
+      }
+
+      setIsLoadingAppointments(true);
+      const q = query(
+          collection(firestore, "appointments"),
+          where("office", "==", selectedOfficeObj.name),
+          where("submittedAt", ">=", startOfDay(selectedDate)),
+          where("submittedAt", "<=", endOfDay(selectedDate))
+      );
+
+      const unsub = onSnapshot(q, (snapshot) => {
+          const appointments = snapshot.docs.map(doc => doc.data());
+          setAppointmentsOnDate(appointments);
+          setIsLoadingAppointments(false);
+      }, (error) => {
+          console.error("Error fetching appointments for date:", error);
+          setIsLoadingAppointments(false);
+      });
+      
+      return () => unsub();
+  }, [firestore, selectedOfficeObj, selectedDate]);
+
+
   const handleOfficeSelect = (office: Office) => {
     setFormData({ ...formData, office: office.name, service: '', slot: '' });
     setSelectedOfficeObj(office);
     setAvailableServices(office.services.map(s => s.name));
-    setAvailableSlots(mockSlots[office.name as keyof typeof mockSlots] || []);
     setRequirements([]);
     setStep('appointment');
   };
@@ -175,7 +159,6 @@ export function AppointmentScheduler() {
       });
       return;
     }
-    // Save user info to localStorage
     localStorage.setItem('fullName', formData.fullName);
     localStorage.setItem('email', formData.email);
     localStorage.setItem('contactNumber', formData.contactNumber);
@@ -201,6 +184,49 @@ export function AppointmentScheduler() {
     }
     return false;
   };
+  
+    const generateTimeSlots = (workingHours: WorkingHours, interval: number, date: Date): Date[] => {
+        const slots: Date[] = [];
+        const [startHour, startMinute] = workingHours.start.split(':').map(Number);
+        const [endHour, endMinute] = workingHours.end.split(':').map(Number);
+
+        let currentTime = set(date, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+        const endTime = set(date, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
+
+        const breakStartTime = workingHours.breakStart ? set(date, { hours: Number(workingHours.breakStart.split(':')[0]), minutes: Number(workingHours.breakStart.split(':')[1])}) : null;
+        const breakEndTime = workingHours.breakEnd ? set(date, { hours: Number(workingHours.breakEnd.split(':')[0]), minutes: Number(workingHours.breakEnd.split(':')[1])}) : null;
+
+        while (currentTime < endTime) {
+            let inBreak = false;
+            if (breakStartTime && breakEndTime) {
+                if (currentTime >= breakStartTime && currentTime < breakEndTime) {
+                    inBreak = true;
+                }
+            }
+
+            if (!inBreak) {
+                slots.push(new Date(currentTime));
+            }
+            currentTime = addMinutes(currentTime, interval);
+        }
+        return slots;
+    };
+
+    const availableSlots = useMemo(() => {
+        if (!settings || !selectedOfficeObj || !selectedDate) return [];
+
+        if (appointmentsOnDate.length >= settings.dailyQuota) {
+            return [];
+        }
+        
+        const allDaySlots = generateTimeSlots(selectedOfficeObj.workingHours, settings.slotInterval, selectedDate);
+        
+        const bookedSlots = appointmentsOnDate.map(app => app.slot);
+
+        return allDaySlots.filter(slot => !bookedSlots.includes(format(slot, "yyyy-MM-dd hh:mm a")));
+
+    }, [settings, selectedOfficeObj, selectedDate, appointmentsOnDate]);
+
 
   const handleSubmitAppointment = async () => {
     if (!formData.office || !formData.service || !formData.slot) {
@@ -227,35 +253,29 @@ export function AppointmentScheduler() {
     try {
       const appointmentsCollection = collection(firestore, 'appointments');
       
-      // Generate unique reference number
       const fiveDigitNumber = Math.floor(10000 + Math.random() * 90000);
       const referenceNumber = `RE${fiveDigitNumber}`;
+      
+      const slotDate = parse(formData.slot, "yyyy-MM-dd hh:mm a", new Date());
 
       const appointmentData = {
         ...formData,
         requirements,
         referenceNumber: referenceNumber,
         status: 'confirmed',
-        submittedAt: serverTimestamp(),
+        submittedAt: Timestamp.fromDate(slotDate),
         viewedByAdmin: false,
         userId: user.uid,
       };
 
-      // The document ID will be auto-generated by Firestore, but we use our own referenceNumber for display.
       const docRef = await addDocumentNonBlocking(appointmentsCollection, appointmentData);
       
       setSubmissionId(referenceNumber);
       setConfirmedAppointmentData(appointmentData);
       
-      console.log(`📅 Google Calendar: ${formData.slot} booked for ${formData.office}`);
-      console.log(`📧 ADMIN NOTIFICATION: New appointment #${referenceNumber} (Doc ID: ${docRef.id})`);
-      console.log(`📧 ADMIN NOTIFICATION: Guest ${formData.fullName} booked ${formData.service} at ${formData.office}`);
-      console.log(`📧 ADMIN NOTIFICATION: Slot: ${formData.slot}, Contact: ${formData.email}`);
-      
       setLastSubmitTime(Date.now());
       setStep('confirmation');
 
-      // Clear form and local storage for next user
       localStorage.removeItem('fullName');
       localStorage.removeItem('email');
       localStorage.removeItem('contactNumber');
@@ -421,21 +441,13 @@ export function AppointmentScheduler() {
         );
 
       case 'appointment':
+        const blackoutDatesAsDates = settings?.blackoutDates.map(d => parse(d, 'yyyy-MM-dd', new Date())) || [];
         return (
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-4xl mx-auto">
             {selectedOfficeObj && (
                 <div className="mb-8 space-y-4">
                     <div className="bg-foreground text-background rounded-lg py-10 px-6 text-center">
                         <h1 className="text-4xl font-bold tracking-tight font-headline">{selectedOfficeObj.name}</h1>
-                    </div>
-                    <div className="border rounded-lg p-6 bg-card">
-                        <p className="text-muted-foreground mb-4">{selectedOfficeObj.description}</p>
-                        <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                                <Clock size={14} />
-                                <span>{selectedOfficeObj.hours}</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             )}
@@ -443,11 +455,11 @@ export function AppointmentScheduler() {
             <Card className="w-full">
               <CardHeader>
                 <CardTitle>Book Your Appointment</CardTitle>
-                <CardDescription>Now, choose a service and an available slot.</CardDescription>
+                <CardDescription>Select a service, date, and an available time slot.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label>Choose a Service</Label>
+                  <Label>1. Choose a Service</Label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {selectedOfficeObj?.services.map((service) => (
                       <Card
@@ -477,19 +489,57 @@ export function AppointmentScheduler() {
                     </CardContent>
                   </Card>
                 )}
-    
-                {formData.service && availableSlots.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>Available Slots</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {availableSlots.map((slot) => (
-                        <Button key={slot} variant={formData.slot === slot ? 'default' : 'outline'} onClick={() => setFormData({...formData, slot})}>
-                          <Calendar size={16} className="mr-2" />
-                          {slot}
-                        </Button>
-                      ))}
+                
+                {isLoadingSettings && <Loader2 className="animate-spin mx-auto" />}
+
+                {!isLoadingSettings && settings && formData.service && (
+                    <div className="grid md:grid-cols-2 gap-6">
+                         <div className="space-y-2">
+                             <Label>2. Select a Date</Label>
+                             <DayPicker
+                                mode="single"
+                                selected={selectedDate}
+                                onSelect={setSelectedDate}
+                                fromDate={new Date()}
+                                disabled={[...blackoutDatesAsDates, ...fullyBookedDates, { dayOfWeek: [0, 6] }]}
+                                className="rounded-md border justify-center flex"
+                             />
+                             <p className="text-xs text-muted-foreground text-center">Dates in gray are unavailable.</p>
+                         </div>
+
+                         <div className="space-y-2">
+                            <Label>3. Available Slots</Label>
+                            {selectedDate ? (
+                                <>
+                                {isLoadingAppointments ? <Loader2 className="animate-spin mx-auto" /> :
+                                (
+                                    availableSlots.length > 0 ? (
+                                        <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-2">
+                                            {availableSlots.map((slot) => (
+                                                <Button 
+                                                    key={slot.toISOString()}
+                                                    variant={formData.slot === format(slot, "yyyy-MM-dd hh:mm a") ? 'default' : 'outline'} 
+                                                    onClick={() => setFormData({...formData, slot: format(slot, "yyyy-MM-dd hh:mm a")})}
+                                                >
+                                                    <Calendar size={16} className="mr-2" />
+                                                    {format(slot, "hh:mm a")}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center text-sm text-muted-foreground bg-secondary/50 p-4 rounded-md h-full flex items-center justify-center">
+                                            <p>No available slots for {format(selectedDate, 'PPP')}. Please select another date.</p>
+                                        </div>
+                                    )
+                                )}
+                                </>
+                            ) : (
+                                <div className="text-center text-sm text-muted-foreground bg-secondary/50 p-4 rounded-md h-full flex items-center justify-center">
+                                    <p>Please select a date to see available slots.</p>
+                                </div>
+                            )}
+                         </div>
                     </div>
-                  </div>
                 )}
               </CardContent>
               <CardFooter className="flex items-center justify-between pt-6 mt-6 border-t">
@@ -548,3 +598,5 @@ export function AppointmentScheduler() {
     </>
   );
 }
+
+    

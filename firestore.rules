@@ -208,5 +208,19 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list, create, update, delete: if isAdmin();
     }
+
+    /**
+     * @description Appointment settings for offices are readable by all authenticated users, but only writable by admins.
+     * @path /office_settings/{officeId}
+     * @allow (get) Any authenticated user can read scheduling settings to see availability.
+     * @allow (write) Only admins can change quotas, slots, and blackout dates.
+     * @principle Allows the frontend to dynamically adjust to admin-defined schedules while protecting the configuration.
+     */
+    match /office_settings/{officeId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
   }
 }
+
+    

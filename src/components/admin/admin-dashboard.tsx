@@ -19,6 +19,7 @@ import { collection, doc, orderBy, query, writeBatch, setDoc, updateDoc, arrayUn
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { PickupCalendar } from "@/components/admin/pickup-calendar";
+import { OfficeSettings } from "./office-settings";
 
 type Appointment = {
     id: string;
@@ -327,6 +328,9 @@ export function AdminDashboard() {
                     </CardContent>
                 </Card>
             </div>
+             <div className="mt-8">
+                <OfficeSettings />
+            </div>
             <div>
                 <div className="mt-8">
                     <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
@@ -390,3 +394,5 @@ export function AdminDashboard() {
         </div>
     );
 }
+
+    
