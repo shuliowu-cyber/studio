@@ -1,21 +1,19 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Plus, Check, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
+import { ArrowUpDown, Search, Check, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch, setDoc, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { PickupCalendar } from "@/components/admin/pickup-calendar";
@@ -42,11 +40,13 @@ type TrackedDocument = {
     email: string;
     status: "Pending" | "Ready for Pickup" | "Archived";
     createdAt: any;
+    updates: { date: any; description: string }[];
 };
 
 export function AdminDashboard() {
     const { toast } = useToast();
     const { firestore, user: adminUser, isUserLoading: isAdminLoading } = useFirebase();
+    const [searchTerm, setSearchTerm] = useState("");
 
     // --- APPOINTMENTS LOGIC ---
     const appointmentsQuery = useMemoFirebase(() => {
@@ -55,6 +55,64 @@ export function AdminDashboard() {
     }, [firestore, adminUser, isAdminLoading]);
 
     const { data: appointments, isLoading: isAppointmentsLoading } = useCollection<Appointment>(appointmentsQuery);
+    
+    // --- DOCUMENT TRACKING LOGIC ---
+    const trackedDocsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'tracked_documents'), orderBy('createdAt', 'desc'));
+    }, [firestore]);
+
+    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
+
+    // --- REAL-TIME SYNC LOGIC ---
+    useEffect(() => {
+        if (!firestore || isAppointmentsLoading || isRecordsLoading || !appointments || !records) {
+            return;
+        }
+
+        const trackedDocNumbers = new Set(records.map(r => r.documentNumber));
+        const batch = writeBatch(firestore);
+        let batchHasWrites = false;
+
+        appointments.forEach(app => {
+            if (app.referenceNumber && !trackedDocNumbers.has(app.referenceNumber)) {
+                const docId = app.referenceNumber;
+                const docRef = doc(firestore, "tracked_documents", docId);
+                
+                const newRecordData = {
+                    documentNumber: docId,
+                    name: app.fullName,
+                    email: app.email,
+                    status: "Ready for Pickup", // Set initial status as requested
+                    updates: [{
+                        date: new Date(),
+                        description: "Appointment confirmed. Document is ready for pickup."
+                    }],
+                    createdAt: new Date(),
+                };
+
+                batch.set(docRef, newRecordData);
+                batchHasWrites = true;
+            }
+        });
+
+        if (batchHasWrites) {
+            batch.commit().then(() => {
+                toast({
+                    title: "Document Management Synced",
+                    description: "New appointments have been automatically added to the tracking system.",
+                });
+            }).catch(err => {
+                console.error("Failed to sync appointments to tracking system:", err);
+                toast({
+                    variant: 'destructive',
+                    title: 'Sync Failed',
+                    description: 'Could not automatically create tracking records.',
+                });
+            });
+        }
+    }, [firestore, appointments, records, isAppointmentsLoading, isRecordsLoading, toast]);
+
 
     const handleClearAllAppointments = () => {
         if (!firestore || !appointments || appointments.length === 0) return;
@@ -90,21 +148,6 @@ export function AdminDashboard() {
             variant: "destructive"
         });
     };
-    
-    // --- DOCUMENT TRACKING LOGIC ---
-    const [searchTerm, setSearchTerm] = useState("");
-    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-    const [newDocNumber, setNewDocNumber] = useState("");
-    const [newName, setNewName] = useState("");
-    const [newEmail, setNewEmail] = useState("");
-    
-    const trackedDocsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'tracked_documents'), orderBy('createdAt', 'desc'));
-    }, [firestore]);
-
-    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
-
 
     const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
         if (!firestore) return;
@@ -123,44 +166,6 @@ export function AdminDashboard() {
         }).catch(err => {
             console.error(err);
             toast({ variant: 'destructive', title: 'Update failed', description: err.message });
-        });
-    };
-
-    const handleAddRecord = () => {
-        if (!newDocNumber || !newName || !newEmail) {
-            toast({
-                title: "Missing Information",
-                description: "Please fill out all fields.",
-                variant: "destructive",
-            });
-            return;
-        }
-        if (!firestore) return;
-
-        const docId = newDocNumber.toUpperCase();
-        const docRef = doc(firestore, "tracked_documents", docId);
-
-        const newRecordData = {
-            documentNumber: docId,
-            name: newName,
-            email: newEmail,
-            status: "Pending",
-            updates: [{
-                date: new Date(),
-                description: "Request submitted and is now pending."
-            }],
-            createdAt: new Date(),
-        };
-
-        setDoc(docRef, newRecordData).then(() => {
-            toast({ title: "Document Added", description: `${docId} is now being tracked.` });
-            setIsAddDialogOpen(false);
-            setNewDocNumber("");
-            setNewName("");
-            setNewEmail("");
-        }).catch(err => {
-            console.error(err);
-            toast({ variant: 'destructive', title: 'Failed to add document', description: err.message });
         });
     };
 
@@ -328,62 +333,27 @@ export function AdminDashboard() {
                     </CardContent>
                 </Card>
             </div>
-            <div>
-                <div className="mt-8">
-                    <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-                    <Tabs defaultValue="active">
-                        <div className="flex justify-between items-center mb-4">
-                            <TabsList>
-                                <TabsTrigger value="active">Active</TabsTrigger>
-                                <TabsTrigger value="archived">Archived</TabsTrigger>
-                            </TabsList>
-                            <div className="flex gap-2 items-center">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input 
-                                        placeholder="Search..." 
-                                        className="pl-10"
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                    />
-                                </div>
-                                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button><Plus className="mr-2 h-4 w-4"/>Add Tracked Docs</Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md">
-                                        <DialogHeader>
-                                            <DialogTitle>Add New Tracked Document</DialogTitle>
-                                            <DialogDescription>
-                                                Fill in the form to add a new document.
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="space-y-4 py-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="doc-number">Document Number</Label>
-                                                <Input id="doc-number" placeholder="e.g. T-12345" value={newDocNumber} onChange={(e) => setNewDocNumber(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="name">Name</Label>
-                                                <Input id="name" placeholder="e.g. Juan Dela Cruz" value={newName} onChange={(e) => setNewName(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="email">Email</Label>
-                                                <Input id="email" type="email" placeholder="juan.cruz@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
-                                            </div>
-                                        </div>
-                                        <DialogFooter>
-                                            <Button onClick={() => setIsAddDialogOpen(false)} variant="outline">Cancel</Button>
-                                            <Button onClick={handleAddRecord}>Add Document</Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </div>
+            <div className="mt-8">
+                <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+                <Tabs defaultValue="active">
+                    <div className="flex justify-between items-center mb-4">
+                        <TabsList>
+                            <TabsTrigger value="active">Active</TabsTrigger>
+                            <TabsTrigger value="archived">Archived</TabsTrigger>
+                        </TabsList>
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Search by name, email, or number..." 
+                                className="pl-10 w-64"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
-                        <TabsContent value="active">{renderTable(true)}</TabsContent>
-                        <TabsContent value="archived">{renderTable(false)}</TabsContent>
-                    </Tabs>
-                </div>
+                    </div>
+                    <TabsContent value="active">{renderTable(true)}</TabsContent>
+                    <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                </Tabs>
             </div>
             <div className="mt-8">
                 <PickupCalendar />
@@ -394,3 +364,5 @@ export function AdminDashboard() {
         </div>
     );
 }
+
+    
