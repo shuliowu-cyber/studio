@@ -53,8 +53,8 @@ export default function Header() {
           </DropdownMenu>
           )}
           <Link href="/" className="flex items-center space-x-3">
-            <HeartHandshake className="h-8 w-8 text-primary" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
-            <span className="font-bold sm:inline-block text-xl" style={{ textShadow: "0 2px 5px rgba(0,0,0,0.3)" }}>
+            <HeartHandshake className="h-10 w-10 text-primary" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
+            <span className="font-bold sm:inline-block text-2xl" style={{ textShadow: "0 2px 5px rgba(0,0,0,0.3)" }}>
               LINGAP
             </span>
           </Link>
