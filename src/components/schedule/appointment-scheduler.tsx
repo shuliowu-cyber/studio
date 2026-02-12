@@ -408,7 +408,7 @@ export function AppointmentScheduler() {
                   <Button
                     onClick={handleContinue}
                     disabled={!formData.fullName || !formData.email || !formData.contactNumber}
-                    className="disabled:bg-[hsl(52,90%,80%)] disabled:opacity-100"
+                    className="disabled:bg-[hsl(52,90%,80%)] disabled:opacity-100 transition-transform hover:scale-105 active:scale-95"
                   >
                     Continue
                     <Check size={18} className="ml-2" />
