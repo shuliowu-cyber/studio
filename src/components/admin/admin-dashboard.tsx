@@ -34,14 +34,23 @@ type Record = {
 
 export function AdminDashboard() {
     const { toast } = useToast();
-    const [appointments, setAppointments] = useState<any[]>([...adminAppointmentsStore]);
+    const [appointments, setAppointments] = useState<any[]>([]);
 
     useEffect(() => {
+        // This effect runs only on the client
+        const initialAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
+        setAppointments(initialAppointments);
+        adminAppointmentsStore.length = 0;
+        adminAppointmentsStore.push(...initialAppointments);
+
         const intervalId = setInterval(() => {
+            const latestAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
             setAppointments(currentAppointments => {
                 // Only update if the length has changed to avoid unnecessary re-renders
-                if (currentAppointments.length !== adminAppointmentsStore.length) {
-                    return [...adminAppointmentsStore];
+                if (currentAppointments.length !== latestAppointments.length) {
+                    adminAppointmentsStore.length = 0;
+                    adminAppointmentsStore.push(...latestAppointments);
+                    return [...latestAppointments];
                 }
                 return currentAppointments;
             });
@@ -51,11 +60,12 @@ export function AdminDashboard() {
     }, []);
 
     const handleClearAllAppointments = () => {
+        localStorage.removeItem('adminAppointmentsStore');
         adminAppointmentsStore.length = 0; // Clear the original array
         setAppointments([]);
         toast({
             title: "Appointments cleared",
-            description: "In-memory appointments have been cleared."
+            description: "All appointments have been cleared from local storage."
         })
     };
     const [records, setRecords] = useState<Record[]>(initialRecords as Record[]);
@@ -205,7 +215,7 @@ export function AdminDashboard() {
                     <CardHeader>
                         <CardTitle>New Appointments</CardTitle>
                         <CardDescription>
-                            {appointments.length} new submission(s). This list is in-memory and will clear on refresh.
+                            {appointments.length} new submission(s). This list is now persisted in local storage.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -357,5 +367,7 @@ export function AdminDashboard() {
         </div>
     );
 }
+
+    
 
     

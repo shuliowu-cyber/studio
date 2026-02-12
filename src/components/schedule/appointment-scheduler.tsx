@@ -190,6 +190,12 @@ export function AppointmentScheduler() {
         viewedByAdmin: false
       };
 
+      // Persist to localStorage
+      const storedAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
+      storedAppointments.unshift(appointmentData);
+      localStorage.setItem('adminAppointmentsStore', JSON.stringify(storedAppointments));
+      
+      // Also update in-memory store for consistency
       adminAppointmentsStore.unshift(appointmentData);
       
       setSubmissionId(uniqueId);
@@ -442,3 +448,5 @@ export function AppointmentScheduler() {
     </>
   );
 }
+
+    
