@@ -48,9 +48,9 @@ export function AdminDashboard() {
     }, [user, isUserLoading, auth]);
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         return query(collection(firestore, 'appointments'), orderBy('submittedAt', 'desc'));
-    }, [firestore]);
+    }, [firestore, user]);
 
     const { data: appointments, isLoading, error } = useCollection<any>(appointmentsQuery);
 
