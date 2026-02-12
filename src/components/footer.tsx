@@ -10,12 +10,14 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-gray-300">
+    <footer className="w-full bg-[#0A101F] text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
             <Link href="/" className="flex items-center space-x-3">
-                <HeartHandshake className="h-8 w-8 text-primary" style={{ filter: "drop-shadow(0 0 5px hsl(var(--primary)))" }} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary">
+                    <HeartHandshake className="h-6 w-6 text-white" />
+                </div>
                 <span className="font-bold text-xl text-white">
                   LINGAP
                 </span>
@@ -37,6 +39,7 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-bold mb-4 text-white">Quick Links</h3>
             <ul className="space-y-2">
+              <li><Link href="#" className="text-gray-400 hover:text-white">About</Link></li>
               <li><Link href="#" className="text-gray-400 hover:text-white">Help</Link></li>
             </ul>
           </div>
@@ -44,19 +47,19 @@ export default function Footer() {
             <h3 className="text-lg font-bold mb-4 text-white">Contact Us</h3>
             <ul className="space-y-3 text-gray-400">
               <li className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 mt-1 shrink-0 text-primary" />
+                <MapPin className="h-5 w-5 mt-1 shrink-0 text-white" />
                 <span>Municipal Hall, Bulan, Sorsogon</span>
               </li>
               <li className="flex items-start gap-3">
-                <Phone className="h-5 w-5 mt-1 shrink-0 text-primary" />
+                <Phone className="h-5 w-5 mt-1 shrink-0 text-white" />
                 <span>(056) 123-4567</span>
               </li>
               <li className="flex items-start gap-3">
-                <Mail className="h-5 w-5 mt-1 shrink-0 text-primary" />
+                <Mail className="h-5 w-5 mt-1 shrink-0 text-white" />
                 <span>info@lingap-bulan.gov.ph</span>
               </li>
               <li className="flex items-start gap-3">
-                <HelpCircle className="h-5 w-5 mt-1 shrink-0 text-primary" />
+                <HelpCircle className="h-5 w-5 mt-1 shrink-0 text-white" />
                 <span>Need help? Contact our support team.</span>
               </li>
             </ul>
