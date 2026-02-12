@@ -18,7 +18,7 @@ export default function Footer() {
     { icon: Facebook, href: "#" },
     { icon: XIcon, href: "#" },
     { icon: Instagram, href: "#" },
-    { icon: Linkedin, href: "#" },
+    { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
   ];
 
   return (
