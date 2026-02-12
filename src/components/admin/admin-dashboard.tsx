@@ -86,10 +86,10 @@ export function AdminDashboard() {
                     documentNumber: app.referenceNumber,
                     name: app.fullName,
                     email: app.email,
-                    status: "Ready for Pickup",
+                    status: "Pending",
                     updates: [{
                         date: new Date(),
-                        description: "Appointment confirmed. Document is ready for pickup."
+                        description: "Appointment confirmed. Document is being processed."
                     }],
                     createdAt: new Date(),
                 };
@@ -234,6 +234,7 @@ export function AdminDashboard() {
                                         <Badge 
                                             variant={record.status === 'Pending' ? 'destructive' : 'default'}
                                             className={cn('flex items-center w-fit', {
+                                                'bg-yellow-500 text-white': record.status === 'Pending',
                                                 'bg-green-600 text-primary-foreground hover:bg-green-700': record.status === 'Ready for Pickup',
                                             })}
                                         >
@@ -344,7 +345,9 @@ export function AdminDashboard() {
                     <h2 className="text-2xl font-bold font-headline">
                     Schedule Document Pickup
                     </h2>
-                    <PickupCalendar />
+                     <div className="mt-4">
+                        <PickupCalendar />
+                    </div>
                 </div>
              </div>
              <div className="mt-8">
@@ -378,4 +381,5 @@ export function AdminDashboard() {
     
 
     
+
 
