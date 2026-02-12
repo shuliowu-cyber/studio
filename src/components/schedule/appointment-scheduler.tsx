@@ -327,7 +327,7 @@ export function AppointmentScheduler() {
                 return (
                     <Card
                     key={office.id}
-                    className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.4)] overflow-hidden"
+                    className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_25px_hsl(var(--primary)/0.6)] overflow-hidden"
                     onClick={() => handleOfficeSelect(office)}
                     >
                     <CardContent className="p-6">
@@ -465,5 +465,3 @@ export function AppointmentScheduler() {
     </>
   );
 }
-
-    
