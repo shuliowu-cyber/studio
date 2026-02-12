@@ -69,19 +69,19 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     
     return (
         <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">{office.name}</CardTitle>
+            <CardHeader className="p-4">
+                <CardTitle className="text-base">{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-                <div className="grid sm:grid-cols-2 gap-4 items-start">
-                     <div className="space-y-1.5">
+            <CardContent className="space-y-3 p-4 pt-0">
+                <div className="grid sm:grid-cols-2 gap-2 items-start">
+                     <div className="space-y-1">
                         <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Appointment Quota</Label>
-                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} className="h-9 text-sm" />
+                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} className="h-8 text-sm" />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                         <Label htmlFor={`interval-${office.id}`} className="text-xs">Time Slot Interval (minutes)</Label>
                         <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
-                            <SelectTrigger id={`interval-${office.id}`} className="h-9 text-sm">
+                            <SelectTrigger id={`interval-${office.id}`} className="h-8 text-sm">
                                 <SelectValue placeholder="Select interval" />
                             </SelectTrigger>
                             <SelectContent>
@@ -99,19 +99,19 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                         mode="multiple"
                         selected={blackoutDates}
                         onSelect={(dates) => setBlackoutDates(dates || [])}
-                        className="rounded-md border mx-auto p-2"
+                        className="rounded-md border mx-auto p-1"
                         numberOfMonths={2}
                         classNames={{
                             months: "flex flex-col sm:flex-row space-y-4 sm:space-x-2 sm:space-y-0",
                             month: "space-y-2",
                             caption_label: "text-xs font-medium",
-                            head_row: "flex w-full",
-                            head_cell: "text-muted-foreground rounded-md w-8 font-normal text-center text-[0.7rem]",
-                            row: "flex w-full mt-1",
-                            cell: "h-8 w-8 text-center text-xs p-0 relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
+                            head_row: "flex",
+                            head_cell: "text-muted-foreground rounded-md w-7 font-normal text-center text-[0.7rem]",
+                            row: "flex mt-1",
+                            cell: "h-7 w-7 text-center text-xs p-0 relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
                             day: cn(
                               buttonVariants({ variant: "ghost" }),
-                              "h-8 w-8 p-0 font-normal aria-selected:opacity-100"
+                              "h-7 w-7 p-0 font-normal aria-selected:opacity-100"
                             ),
                             day_selected: "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
                             day_outside: "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30",
@@ -119,13 +119,13 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                             day_hidden: "invisible",
                             nav_button: cn(
                               buttonVariants({ variant: "outline" }),
-                              "h-6 w-6 bg-transparent p-0 opacity-50 hover:opacity-100"
+                              "h-5 w-5 bg-transparent p-0 opacity-50 hover:opacity-100"
                             ),
                         }}
                     />
                 </div>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="p-4">
                  <Button onClick={handleSave} disabled={isSaving} className="w-full" size="sm">
                     {isSaving ? <Loader2 className="animate-spin" /> : "Save Settings"}
                 </Button>
@@ -149,12 +149,12 @@ export function OfficeSettings() {
     }
     
     return (
-        <div className="space-y-4">
+        <div className="space-y-2">
             <h2 className="text-2xl font-bold font-headline">Office Appointment Settings</h2>
             <CardDescription>
                 Control daily appointment limits, slot durations, and non-working days for each office.
             </CardDescription>
-            <div className="grid gap-8">
+            <div className="grid gap-4 md:grid-cols-2">
                 {governmentOffices.map(office => (
                     <OfficeSettingManager key={office.id} office={office} initialSettings={settingsMap.get(office.id)} />
                 ))}
