@@ -126,6 +126,7 @@ export function AppointmentScheduler() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastSubmitTime, setLastSubmitTime] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [confirmedAppointmentData, setConfirmedAppointmentData] = useState<any | null>(null);
   
   useEffect(() => {
     // Always start at onboarding, but pre-fill data if available
@@ -183,6 +184,8 @@ export function AppointmentScheduler() {
   };
 
   const handleBackToHome = () => {
+    setSubmissionId(null);
+    setConfirmedAppointmentData(null);
     router.push('/');
   };
 
@@ -242,6 +245,7 @@ export function AppointmentScheduler() {
       const docRef = await addDocumentNonBlocking(appointmentsCollection, appointmentData);
       
       setSubmissionId(referenceNumber);
+      setConfirmedAppointmentData(appointmentData);
       
       console.log(`📅 Google Calendar: ${formData.slot} booked for ${formData.office}`);
       console.log(`📧 ADMIN NOTIFICATION: New appointment #${referenceNumber} (Doc ID: ${docRef.id})`);
@@ -250,6 +254,19 @@ export function AppointmentScheduler() {
       
       setLastSubmitTime(Date.now());
       setStep('confirmation');
+
+      // Clear form and local storage for next user
+      localStorage.removeItem('fullName');
+      localStorage.removeItem('email');
+      localStorage.removeItem('contactNumber');
+      setFormData({
+        fullName: '',
+        email: '',
+        contactNumber: '',
+        office: '',
+        service: '',
+        slot: ''
+      });
       
     } catch (error) {
       console.error('Error submitting appointment:', error);
@@ -264,16 +281,18 @@ export function AppointmentScheduler() {
   };
 
   const handleDownloadForm = () => {
+    if (!confirmedAppointmentData) return;
+
     const content = `
       APPOINTMENT DETAILS
       ------------------
-      Name: ${formData.fullName}
-      Email: ${formData.email}
-      Contact: ${formData.contactNumber}
-      Office: ${formData.office}
-      Service: ${formData.service}
-      Slot: ${formData.slot}
-      Requirements: ${requirements.join(', ')}
+      Name: ${confirmedAppointmentData.fullName}
+      Email: ${confirmedAppointmentData.email}
+      Contact: ${confirmedAppointmentData.contactNumber}
+      Office: ${confirmedAppointmentData.office}
+      Service: ${confirmedAppointmentData.service}
+      Slot: ${confirmedAppointmentData.slot}
+      Requirements: ${confirmedAppointmentData.requirements.join(', ')}
       Reference: ${submissionId}
       Submitted: ${new Date().toLocaleString()}
     `;
