@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import 'react-day-picker/dist/style.css';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { collection, doc, setDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { governmentOffices, Office } from '@/lib/offices';
 import { Calendar } from '../ui/calendar';
-import { format, parseISO } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 
 type OfficeSettingsData = {
@@ -34,7 +35,7 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
         if (initialSettings) {
             setDailyQuota(initialSettings.dailyQuota || 20);
             setSlotInterval(initialSettings.slotInterval || 30);
-            setBlackoutDates(initialSettings.blackoutDates?.map(d => parseISO(d)) || []);
+            setBlackoutDates(initialSettings.blackoutDates?.map(d => parse(d, 'yyyy-MM-dd', new Date())) || []);
         }
     }, [initialSettings]);
 
@@ -134,5 +135,3 @@ export function OfficeSettings() {
         </div>
     );
 }
-
-    
