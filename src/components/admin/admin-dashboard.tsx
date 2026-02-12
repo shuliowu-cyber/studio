@@ -42,7 +42,7 @@ export function AdminDashboard() {
     const { user } = useUser();
 
     const appointmentsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
+        if (!firestore || !user || user.isAnonymous) return null;
         return query(collection(firestore, 'appointments'), orderBy('submittedAt', 'desc'));
     }, [firestore, user]);
 
