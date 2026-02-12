@@ -17,6 +17,7 @@ import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion, get
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { PickupCalendar } from "@/components/admin/pickup-calendar";
 import { OfficeSettings } from "./office-settings";
+import { sendEmail } from "@/ai/flows/send-email-flow";
 
 type Appointment = {
     id: string;
@@ -47,6 +48,7 @@ export function AdminDashboard() {
     const { firestore, user: adminUser, isUserLoading: isAdminLoading } = useFirebase();
     const [searchTerm, setSearchTerm] = useState("");
     const [activeAppointmentTab, setActiveAppointmentTab] = useState("pending");
+    const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
 
     // --- APPOINTMENTS LOGIC ---
@@ -66,10 +68,9 @@ export function AdminDashboard() {
     const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
 
     const handleConfirmAppointment = async (app: Appointment) => {
-        if (!firestore) {
-            toast({ variant: 'destructive', title: 'Firestore not available' });
-            return;
-        }
+        if (!firestore || confirmingId === app.id) return;
+        
+        setConfirmingId(app.id);
 
         try {
             const batch = writeBatch(firestore);
@@ -79,7 +80,6 @@ export function AdminDashboard() {
             const trackedDocRef = doc(firestore, "tracked_documents", app.referenceNumber);
             const trackedDocSnap = await getDoc(trackedDocRef);
 
-            // Idempotency check: Only create if it doesn't exist
             if (!trackedDocSnap.exists()) {
                 const newRecordData = {
                     documentNumber: app.referenceNumber,
@@ -97,12 +97,46 @@ export function AdminDashboard() {
             
             await batch.commit();
 
-            toast({
-                title: "Appointment Confirmed",
-                description: `${app.fullName}'s appointment is confirmed.`,
-                variant: 'default',
-                className: 'bg-green-100 dark:bg-green-800'
+            const emailResult = await sendEmail({
+                to: app.email,
+                subject: `Appointment Confirmed: Your document is ready for pickup (Ref: ${app.referenceNumber})`,
+                body: `
+                    <div style="font-family: sans-serif; line-height: 1.6;">
+                        <h2>LINGAP Connect - Appointment Confirmed</h2>
+                        <p>Dear ${app.fullName},</p>
+                        <p>Great news! Your appointment with the <strong>${app.office}</strong> has been confirmed, and your document is now ready for pickup.</p>
+                        <p>Please remember to bring all necessary identification and any listed requirements when you come to collect your document.</p>
+                        <hr>
+                        <h3>Your Appointment Details:</h3>
+                        <ul>
+                            <li><strong>Reference Number:</strong> ${app.referenceNumber}</li>
+                            <li><strong>Service:</strong> ${app.service}</li>
+                            <li><strong>Scheduled Slot:</strong> ${app.slot}</li>
+                        </ul>
+                        <hr>
+                        <p>Thank you for using LINGAP Connect to streamline your public service needs.</p>
+                        <br/>
+                        <p>Sincerely,</p>
+                        <p><strong>The LINGAP Team</strong></p>
+                    </div>
+                `
             });
+
+            if (emailResult.success) {
+                toast({
+                    title: "Appointment Confirmed & Notified",
+                    description: `${app.fullName}'s appointment is confirmed and an email has been sent.`,
+                    variant: 'default',
+                    className: 'bg-green-100 dark:bg-green-800'
+                });
+            } else {
+                 toast({
+                    title: "Appointment Confirmed (Email Failed)",
+                    description: `Appointment confirmed, but failed to send email: ${emailResult.message}`,
+                    variant: 'destructive',
+                });
+            }
+
         } catch (error: any) {
             console.error("Failed to confirm appointment:", error);
             toast({
@@ -110,6 +144,8 @@ export function AdminDashboard() {
                 title: 'Confirmation Failed',
                 description: error.message || 'Could not confirm the appointment.',
             });
+        } finally {
+            setConfirmingId(null);
         }
     };
     
@@ -294,8 +330,14 @@ export function AdminDashboard() {
                                                         <Button size="sm" variant="destructive" onClick={() => handleRejectAppointment(app.id)}>
                                                             <XCircle className="mr-2 h-4 w-4"/> Reject
                                                         </Button>
-                                                        <Button size="sm" onClick={() => handleConfirmAppointment(app)} className="bg-green-600 hover:bg-green-700">
-                                                            <Check className="mr-2 h-4 w-4"/> Confirm
+                                                        <Button 
+                                                            size="sm" 
+                                                            onClick={() => handleConfirmAppointment(app)} 
+                                                            className="bg-green-600 hover:bg-green-700"
+                                                            disabled={confirmingId === app.id}
+                                                        >
+                                                            {confirmingId === app.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Check className="mr-2 h-4 w-4"/>}
+                                                            {confirmingId === app.id ? 'Confirming...' : 'Confirm'}
                                                         </Button>
                                                     </CardFooter>
                                                  )}
@@ -309,28 +351,30 @@ export function AdminDashboard() {
                 </div>
             </Tabs>
              <div className="mt-8">
-                 <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-                 <Tabs defaultValue="active">
-                     <div className="flex justify-between items-center mb-4">
-                         <TabsList>
-                             <TabsTrigger value="active">Active</TabsTrigger>
-                             <TabsTrigger value="archived">Archived</TabsTrigger>
-                         </TabsList>
-                         <div className="relative">
-                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                             <Input 
-                                 placeholder="Search by name, email, or number..." 
-                                 className="pl-10 w-64"
-                                 value={searchTerm}
-                                 onChange={(e) => setSearchTerm(e.target.value)}
-                             />
-                         </div>
-                     </div>
-                     <TabsContent value="active">{renderTable(true)}</TabsContent>
-                     <TabsContent value="archived">{renderTable(false)}</TabsContent>
-                 </Tabs>
-             </div>
+                <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+                <Tabs defaultValue="active">
+                    <div className="flex justify-between items-center mb-4">
+                        <TabsList>
+                            <TabsTrigger value="active">Active</TabsTrigger>
+                            <TabsTrigger value="archived">Archived</TabsTrigger>
+                        </TabsList>
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Search by name, email, or number..." 
+                                className="pl-10 w-64"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <TabsContent value="active">{renderTable(true)}</TabsContent>
+                    <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                </Tabs>
+            </div>
              <div className="mt-8">
+                 <h2 className="text-2xl font-bold font-headline">Schedule Document Pickup</h2>
+                 <p className="text-muted-foreground mb-4">Manually schedule a pickup and send an email notification.</p>
                  <PickupCalendar />
              </div>
              <div className="mt-8">
@@ -338,4 +382,5 @@ export function AdminDashboard() {
              </div>
          </div>
     );
-}
+
+    
