@@ -362,10 +362,31 @@ export function AppointmentScheduler() {
       case 'appointment':
         return (
           <div className="max-w-3xl mx-auto">
+            {selectedOfficeObj && (
+                <div className="mb-8 space-y-4">
+                    <div className="bg-foreground text-background rounded-lg py-10 px-6 text-center">
+                        <h1 className="text-4xl font-bold tracking-tight font-headline">{selectedOfficeObj.name}</h1>
+                    </div>
+                    <div className="border rounded-lg p-6 bg-card">
+                        <p className="text-muted-foreground mb-4">{selectedOfficeObj.description}</p>
+                        <div className="flex flex-wrap items-center justify-start gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                                <Clock size={14} />
+                                <span>{selectedOfficeObj.hours}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Phone size={14} />
+                                <span>Hotline: {selectedOfficeObj.hotline}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <Card className="w-full">
               <CardHeader>
                 <CardTitle>Book Your Appointment</CardTitle>
-                <CardDescription>{formData.office}</CardDescription>
+                <CardDescription>Now, choose a service and an available slot.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
