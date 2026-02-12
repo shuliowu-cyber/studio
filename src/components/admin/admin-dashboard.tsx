@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { adminRecords as initialRecords, adminAppointmentsStore } from "@/lib/data";
-import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall } from "lucide-react";
+import { ArrowUpDown, Search, Plus, Check, Calendar as CalendarIcon, Mail, PhoneCall, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
@@ -47,7 +47,7 @@ export function AdminDashboard() {
             const latestAppointments = JSON.parse(localStorage.getItem('adminAppointmentsStore') || '[]');
             setAppointments(currentAppointments => {
                 // Only update if the length has changed to avoid unnecessary re-renders
-                if (currentAppointments.length !== latestAppointments.length) {
+                if (currentAppointments.length !== latestAppointments.length || JSON.stringify(currentAppointments) !== JSON.stringify(latestAppointments)) {
                     adminAppointmentsStore.length = 0;
                     adminAppointmentsStore.push(...latestAppointments);
                     return [...latestAppointments];
@@ -68,6 +68,20 @@ export function AdminDashboard() {
             description: "All appointments have been cleared from local storage."
         })
     };
+
+    const handleDeleteAppointment = (appointmentId: string) => {
+        const updatedAppointments = appointments.filter(app => app.id !== appointmentId);
+        setAppointments(updatedAppointments);
+        localStorage.setItem('adminAppointmentsStore', JSON.stringify(updatedAppointments));
+        adminAppointmentsStore.length = 0;
+        adminAppointmentsStore.push(...updatedAppointments);
+        toast({
+            title: "Appointment Deleted",
+            description: `The appointment has been removed.`,
+            variant: "destructive"
+        });
+    };
+    
     const [records, setRecords] = useState<Record[]>(initialRecords as Record[]);
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -225,9 +239,9 @@ export function AdminDashboard() {
                         ) : (
                         appointments.map((app: any) => (
                             <Card key={app.id}>
-                                <CardContent className="p-4">
+                                <CardContent className="p-4 relative">
                                     <div className="flex items-start justify-between">
-                                        <div>
+                                        <div className="pr-8">
                                         <h3 className="font-bold text-lg">
                                             {app.fullName}
                                         </h3>
@@ -260,10 +274,19 @@ export function AdminDashboard() {
                                             </p>
                                         </div>
                                         </div>
-                                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white">
+                                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white flex-shrink-0">
                                         {app.status || 'confirmed'}
                                         </span>
                                     </div>
+                                     <Button
+                                        onClick={() => handleDeleteAppointment(app.id)}
+                                        variant="ghost"
+                                        size="icon"
+                                        className="absolute bottom-2 right-2 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 rounded-full w-10 h-10"
+                                    >
+                                        <Trash2 className="h-5 w-5" />
+                                        <span className="sr-only">Delete Appointment</span>
+                                    </Button>
                                 </CardContent>
                             </Card>
                         ))
