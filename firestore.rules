@@ -1,3 +1,4 @@
+
 /**
  * Core Philosophy: This ruleset implements a hybrid security model. It enforces a
  * strict user-ownership model for all private user data, ensuring users can only
@@ -130,13 +131,13 @@ service cloud.firestore {
      * @description A centralized collection to store all appointments.
      * @path /appointments/{appointmentId}
      * @allow (create) An authenticated user (including anonymous) can create their own appointment.
-     * @allow (read, delete) Only the designated admin user can read and delete any appointment.
-     * @deny (update) No client-side updates are allowed to prevent tampering.
+     * @allow (get, list, delete) Only the designated admin user can read, list, and delete appointments.
+     * @allow (update) Only the admin can update an appointment's status (confirm/reject).
      */
     match /appointments/{appointmentId} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow get, list: if isAdmin();
-      allow update: if false;
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -222,5 +223,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
