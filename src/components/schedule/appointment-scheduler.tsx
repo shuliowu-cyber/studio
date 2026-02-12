@@ -338,8 +338,8 @@ export function AppointmentScheduler() {
         return (
             <div className="max-w-6xl mx-auto space-y-8">
                 <div className="text-center">
-                    <h1 className="text-4xl font-bold tracking-tight font-headline">Offices</h1>
-                    <p className="mt-2 text-lg text-muted-foreground">Manage your appointments in one place.</p>
+                    <h1 className="text-4xl font-bold tracking-tight font-headline">Government Offices & Agencies</h1>
+                    <p className="mt-2 text-lg text-muted-foreground">Connect with the right government offices for your needs</p>
                 </div>
                 <Tabs defaultValue="appointment" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
