@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
-import { useFirebase } from "@/firebase";
+import { useFirebase, useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 
 export default function Header() {
@@ -18,6 +18,7 @@ export default function Header() {
   const router = useRouter();
   const [isClient, setIsClient] = useState(false);
   const { auth } = useFirebase();
+  const { user } = useUser();
 
   useEffect(() => {
     setIsClient(true);
@@ -36,7 +37,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-20 items-center px-4 md:px-6">
         <div className="mr-6 flex items-center gap-4">
-          {isAdminPage && (
+          {isAdminPage && user && !user.isAnonymous && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Avatar className="h-9 w-9 cursor-pointer">
@@ -44,7 +45,14 @@ export default function Header() {
               </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                <div>My Account</div>
+                {user.email && (
+                  <div className="text-xs font-normal text-muted-foreground">
+                    {user.email}
+                  </div>
+                )}
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>
                 <User className="mr-2 h-4 w-4" />
