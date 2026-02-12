@@ -1,21 +1,20 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Check, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
+import { ArrowUpDown, Search, Check, Mail, PhoneCall, Trash2, Loader2, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion } from "firebase/firestore";
+import { collection, doc, orderBy, query, writeBatch, updateDoc, arrayUnion, getDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { PickupCalendar } from "@/components/admin/pickup-calendar";
 import { OfficeSettings } from "./office-settings";
 
@@ -29,12 +28,12 @@ type Appointment = {
     slot: string;
     requirements: string[];
     submittedAt: any;
-    status?: string;
-    referenceNumber?: string;
+    status?: 'pending' | 'confirmed' | 'rejected';
+    referenceNumber: string;
 };
 
 type TrackedDocument = {
-    id: string; // from useCollection, this is the document ID (e.g. REF123)
+    id: string;
     documentNumber: string;
     name: string;
     email: string;
@@ -47,6 +46,8 @@ export function AdminDashboard() {
     const { toast } = useToast();
     const { firestore, user: adminUser, isUserLoading: isAdminLoading } = useFirebase();
     const [searchTerm, setSearchTerm] = useState("");
+    const [activeAppointmentTab, setActiveAppointmentTab] = useState("pending");
+
 
     // --- APPOINTMENTS LOGIC ---
     const appointmentsQuery = useMemoFirebase(() => {
@@ -64,89 +65,71 @@ export function AdminDashboard() {
 
     const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
 
-    // --- REAL-TIME SYNC LOGIC ---
-    useEffect(() => {
-        if (!firestore || isAppointmentsLoading || isRecordsLoading || !appointments || !records) {
+    const handleConfirmAppointment = async (app: Appointment) => {
+        if (!firestore) {
+            toast({ variant: 'destructive', title: 'Firestore not available' });
             return;
         }
 
-        const trackedDocNumbers = new Set(records.map(r => r.documentNumber));
-        const batch = writeBatch(firestore);
-        let batchHasWrites = false;
+        try {
+            const batch = writeBatch(firestore);
+            const appRef = doc(firestore, 'appointments', app.id);
+            batch.update(appRef, { status: 'confirmed' });
 
-        appointments.forEach(app => {
-            if (app.referenceNumber && !trackedDocNumbers.has(app.referenceNumber)) {
-                const docId = app.referenceNumber;
-                const docRef = doc(firestore, "tracked_documents", docId);
-                
+            const trackedDocRef = doc(firestore, "tracked_documents", app.referenceNumber);
+            const trackedDocSnap = await getDoc(trackedDocRef);
+
+            // Idempotency check: Only create if it doesn't exist
+            if (!trackedDocSnap.exists()) {
                 const newRecordData = {
-                    documentNumber: docId,
+                    documentNumber: app.referenceNumber,
                     name: app.fullName,
                     email: app.email,
-                    status: "Ready for Pickup", // Set initial status as requested
+                    status: "Ready for Pickup",
                     updates: [{
                         date: new Date(),
                         description: "Appointment confirmed. Document is ready for pickup."
                     }],
                     createdAt: new Date(),
                 };
-
-                batch.set(docRef, newRecordData);
-                batchHasWrites = true;
+                batch.set(trackedDocRef, newRecordData);
             }
-        });
+            
+            await batch.commit();
 
-        if (batchHasWrites) {
-            batch.commit().then(() => {
-                toast({
-                    title: "Document Management Synced",
-                    description: "New appointments have been automatically added to the tracking system.",
-                });
-            }).catch(err => {
-                console.error("Failed to sync appointments to tracking system:", err);
-                toast({
-                    variant: 'destructive',
-                    title: 'Sync Failed',
-                    description: 'Could not automatically create tracking records.',
-                });
+            toast({
+                title: "Appointment Confirmed",
+                description: `${app.fullName}'s appointment is confirmed.`,
+                variant: 'default',
+                className: 'bg-green-100 dark:bg-green-800'
+            });
+        } catch (error: any) {
+            console.error("Failed to confirm appointment:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Confirmation Failed',
+                description: error.message || 'Could not confirm the appointment.',
             });
         }
-    }, [firestore, appointments, records, isAppointmentsLoading, isRecordsLoading, toast]);
-
-
-    const handleClearAllAppointments = () => {
-        if (!firestore || !appointments || appointments.length === 0) return;
-
-        const batch = writeBatch(firestore);
-        appointments.forEach(app => {
-            const docRef = doc(firestore, 'appointments', app.id);
-            batch.delete(docRef);
-        });
-
-        batch.commit().then(() => {
-            toast({
-                title: "Appointments cleared",
-                description: "All appointments have been cleared from Firestore."
-            })
-        }).catch((err) => {
-            console.error(err);
-            toast({
-                title: "Error",
-                description: "Could not clear all appointments.",
-                variant: "destructive"
-            });
-        });
     };
-
-    const handleDeleteAppointment = (appointmentId: string) => {
+    
+    const handleRejectAppointment = async (appId: string) => {
         if (!firestore) return;
-        const docRef = doc(firestore, 'appointments', appointmentId);
-        deleteDocumentNonBlocking(docRef);
-        toast({
-            title: "Appointment Deleted",
-            description: `The appointment has been removed.`,
-            variant: "destructive"
-        });
+        try {
+            const appRef = doc(firestore, 'appointments', appId);
+            await updateDoc(appRef, { status: 'rejected' });
+            toast({
+                title: "Appointment Rejected",
+                variant: 'destructive'
+            });
+        } catch (error: any) {
+             console.error("Failed to reject appointment:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Rejection Failed',
+                description: error.message || 'Could not reject the appointment.',
+            });
+        }
     };
 
     const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
@@ -174,6 +157,11 @@ export function AdminDashboard() {
         record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    const filteredAppointments = useMemo(() => {
+        if (!appointments) return [];
+        return appointments.filter(app => (app.status || 'pending') === activeAppointmentTab);
+    }, [appointments, activeAppointmentTab]);
 
 
     const renderTable = (isActive: boolean) => {
@@ -248,121 +236,106 @@ export function AdminDashboard() {
     
     return (
         <div className="mt-8 space-y-8">
-            <div className="space-y-4">
-                 <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-bold font-headline">Live Appointment Submissions</h2>
-                    {(appointments || []).length > 0 && (
-                        <Button onClick={handleClearAllAppointments} variant="destructive" size="sm">
-                            Clear All Appointments
-                        </Button>
-                    )}
-                </div>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>New Appointments</CardTitle>
-                        <CardDescription>
-                            {(appointments || []).length} new submission(s). This list updates in real-time from Firestore.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {isAppointmentsLoading ? (
-                            <div className="flex justify-center items-center h-[320px]">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            </div>
-                        ) : (appointments || []).length === 0 ? (
-                            <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
-                        ) : (
-                            <ScrollArea className="h-[320px] w-full pr-4">
-                                <div className="space-y-4">
-                                    {appointments.map((app) => (
-                                        <Card key={app.id}>
-                                            <CardContent className="p-4 relative">
-                                                <div className="flex items-start justify-between">
-                                                    <div className="pr-8">
-                                                    <h3 className="font-bold text-lg">
-                                                        {app.fullName}
-                                                    </h3>
-                                                    <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-                                                        <p className="flex items-center gap-2">
-                                                        <Mail size={14} />
-                                                        {app.email}
-                                                        </p>
-                                                        <p className="flex items-center gap-2">
-                                                        <PhoneCall size={14} />
-                                                        {app.contactNumber}
-                                                        </p>
-                                                        <p>
-                                                        <span className="font-semibold text-foreground">Office:</span> {app.office}
-                                                        </p>
-                                                        <p>
-                                                        <span className="font-semibold text-foreground">Service:</span> {app.service}
-                                                        </p>
-                                                        <p>
-                                                        <span className="font-semibold text-foreground">Slot:</span> {app.slot}
-                                                        </p>
-                                                        <p>
-                                                        <span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}
-                                                        </p>
-                                                        <p className="text-xs mt-2">
-                                                            Submitted: {app.submittedAt ? format(app.submittedAt.toDate(), 'PPP p') : 'N/A'}
-                                                        </p>
-                                                        <p className="text-xs font-semibold">
-                                                        Reference: {app.referenceNumber || app.id}
-                                                        </p>
-                                                    </div>
-                                                    </div>
-                                                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-600 text-white flex-shrink-0">
-                                                    {app.status || 'confirmed'}
-                                                    </span>
-                                                </div>
-                                                <Button
-                                                    onClick={() => handleDeleteAppointment(app.id)}
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="absolute bottom-2 right-2 text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10 rounded-full w-10 h-10"
-                                                >
-                                                    <Trash2 className="h-5 w-5" />
-                                                    <span className="sr-only">Delete Appointment</span>
-                                                </Button>
-                                            </CardContent>
-                                        </Card>
-                                    ))}
-                                </div>
-                            </ScrollArea>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-            <div className="mt-8">
-                <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-                <Tabs defaultValue="active">
-                    <div className="flex justify-between items-center mb-4">
-                        <TabsList>
-                            <TabsTrigger value="active">Active</TabsTrigger>
-                            <TabsTrigger value="archived">Archived</TabsTrigger>
+            <Tabs value={activeAppointmentTab} onValueChange={setActiveAppointmentTab} defaultValue="pending">
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-2xl font-bold font-headline">Live Appointment Submissions</h2>
+                         <TabsList>
+                            <TabsTrigger value="pending">Pending</TabsTrigger>
+                            <TabsTrigger value="confirmed">Confirmed</TabsTrigger>
+                            <TabsTrigger value="rejected">Rejected</TabsTrigger>
                         </TabsList>
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search by name, email, or number..." 
-                                className="pl-10 w-64"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
                     </div>
-                    <TabsContent value="active">{renderTable(true)}</TabsContent>
-                    <TabsContent value="archived">{renderTable(false)}</TabsContent>
-                </Tabs>
-            </div>
-            <div className="mt-8">
-                <PickupCalendar />
-            </div>
-            <div className="mt-8">
-                <OfficeSettings />
-            </div>
-        </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>New Appointments</CardTitle>
+                            <CardDescription>
+                                {(filteredAppointments || []).length} submission(s) in the '{activeAppointmentTab}' category.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {isAppointmentsLoading ? (
+                                <div className="flex justify-center items-center h-[320px]">
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                </div>
+                            ) : (filteredAppointments || []).length === 0 ? (
+                                <p className="text-center py-8 text-muted-foreground">No appointments in this category.</p>
+                            ) : (
+                                <ScrollArea className="h-[400px] w-full pr-4">
+                                    <div className="space-y-4">
+                                        {filteredAppointments.map((app) => (
+                                            <Card key={app.id} className="overflow-hidden">
+                                                <CardContent className="p-4 relative">
+                                                    <div className="flex items-start justify-between">
+                                                        <div className="pr-8">
+                                                            <h3 className="font-bold text-lg">{app.fullName}</h3>
+                                                        </div>
+                                                        <Badge className={cn("capitalize", {
+                                                            'bg-yellow-500 hover:bg-yellow-600 text-white': (app.status || 'pending') === 'pending',
+                                                            'bg-green-600 hover:bg-green-700 text-white': app.status === 'confirmed',
+                                                            'bg-red-600 hover:bg-red-700 text-white': app.status === 'rejected',
+                                                        })}>
+                                                            {app.status || 'pending'}
+                                                        </Badge>
+                                                    </div>
+                                                    <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                                                        <p className="flex items-center gap-2"><Mail size={14} />{app.email}</p>
+                                                        <p className="flex items-center gap-2"><PhoneCall size={14} />{app.contactNumber}</p>
+                                                        <p><span className="font-semibold text-foreground">Office:</span> {app.office}</p>
+                                                        <p><span className="font-semibold text-foreground">Service:</span> {app.service}</p>
+                                                        <p><span className="font-semibold text-foreground">Slot:</span> {app.slot}</p>
+                                                        <p><span className="font-semibold text-foreground">Requirements:</span> {app.requirements?.join(', ')}</p>
+                                                        <p className="text-xs mt-2">Submitted: {app.submittedAt ? format(app.submittedAt.toDate(), 'PPP p') : 'N/A'}</p>
+                                                        <p className="text-xs font-semibold">Reference: {app.referenceNumber || app.id}</p>
+                                                    </div>
+                                                </CardContent>
+                                                 {(app.status || 'pending') === 'pending' && (
+                                                    <CardFooter className="bg-muted/50 p-3 flex justify-end gap-2">
+                                                        <Button size="sm" variant="destructive" onClick={() => handleRejectAppointment(app.id)}>
+                                                            <XCircle className="mr-2 h-4 w-4"/> Reject
+                                                        </Button>
+                                                        <Button size="sm" onClick={() => handleConfirmAppointment(app)} className="bg-green-600 hover:bg-green-700">
+                                                            <Check className="mr-2 h-4 w-4"/> Confirm
+                                                        </Button>
+                                                    </CardFooter>
+                                                 )}
+                                            </Card>
+                                        ))}
+                                    </div>
+                                </ScrollArea>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            </Tabs>
+             <div className="mt-8">
+                 <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
+                 <Tabs defaultValue="active">
+                     <div className="flex justify-between items-center mb-4">
+                         <TabsList>
+                             <TabsTrigger value="active">Active</TabsTrigger>
+                             <TabsTrigger value="archived">Archived</TabsTrigger>
+                         </TabsList>
+                         <div className="relative">
+                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                             <Input 
+                                 placeholder="Search by name, email, or number..." 
+                                 className="pl-10 w-64"
+                                 value={searchTerm}
+                                 onChange={(e) => setSearchTerm(e.target.value)}
+                             />
+                         </div>
+                     </div>
+                     <TabsContent value="active">{renderTable(true)}</TabsContent>
+                     <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                 </Tabs>
+             </div>
+             <div className="mt-8">
+                 <PickupCalendar />
+             </div>
+             <div className="mt-8">
+                 <OfficeSettings />
+             </div>
+         </div>
     );
 }
-
-    

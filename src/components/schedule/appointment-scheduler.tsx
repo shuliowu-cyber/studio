@@ -291,7 +291,7 @@ export function AppointmentScheduler() {
         ...formData,
         requirements,
         referenceNumber: referenceNumber,
-        status: 'confirmed',
+        status: 'pending',
         submittedAt: Timestamp.fromDate(slotDate),
         viewedByAdmin: false,
         userId: user.uid,
@@ -594,12 +594,12 @@ export function AppointmentScheduler() {
                 <div className="text-primary bg-primary/10 rounded-full p-3 w-fit">
                   <CheckCircle size={48} />
                 </div>
-                <CardTitle className="mt-2">Appointment Confirmed!</CardTitle>
-                <CardDescription>Reference: {submissionId}</CardDescription>
+                <CardTitle className="mt-2">Appointment Submitted!</CardTitle>
+                <CardDescription>Your request is pending review. Reference: {submissionId}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-3 rounded-md bg-secondary text-secondary-foreground text-sm">
-                  <p>Notification sent to: <span className="font-semibold">{formData.email}</span></p>
+                  <p>You will receive an email notification once your appointment is confirmed.</p>
                 </div>
                 <Button onClick={handleDownloadForm} className="w-full">
                   <Download size={18} className="mr-2"/>
