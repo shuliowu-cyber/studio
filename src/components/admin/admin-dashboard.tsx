@@ -328,9 +328,6 @@ export function AdminDashboard() {
                     </CardContent>
                 </Card>
             </div>
-             <div className="mt-8">
-                <OfficeSettings />
-            </div>
             <div>
                 <div className="mt-8">
                     <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
@@ -387,6 +384,9 @@ export function AdminDashboard() {
                         <TabsContent value="archived">{renderTable(false)}</TabsContent>
                     </Tabs>
                 </div>
+            </div>
+            <div className="mt-8">
+                <OfficeSettings />
             </div>
             <div className="mt-8">
                 <PickupCalendar />
