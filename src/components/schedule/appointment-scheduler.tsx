@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat } from 'lucide-react';
+import { ChevronRight, CheckCircle, Download, AlertCircle, Calendar, Home, Clock, Phone, Users, Mail, PhoneCall, ChevronLeft, Loader2, Check, Landmark, FileText, Stethoscope, DraftingCompass, HardHat, FileSearch } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,8 +25,6 @@ const governmentOffices = [
     icon: Landmark,
     description: "Office of the Municipal Mayor for executive concerns and municipal governance.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0101",
-    emergency: false,
     services: [
       { name: "Business Permit", requirements: ["Valid ID", "Barangay Clearance", "Proof of Business"] },
       { name: "Complaint Desk", requirements: ["Affidavit of Complaint", "Valid ID"] }
@@ -38,8 +36,6 @@ const governmentOffices = [
     icon: FileText,
     description: "For birth, marriage, and death certificate applications and registrations.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0102",
-    emergency: false,
     services: [
       { name: "Birth Certificate", requirements: ["Valid ID", "Affidavit of Delay"] },
       { name: "Marriage Certificate", requirements: ["Valid ID", "Marriage Contract"] },
@@ -52,8 +48,6 @@ const governmentOffices = [
     icon: Users,
     description: "Social services, financial assistance, and community development programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0103",
-    emergency: false,
     services: [
       { name: "Financial Assistance", requirements: ["Valid ID", "Barangay Indigency"] },
       { name: "Senior Citizen Benefits", requirements: ["Senior Citizen ID", "Valid ID"] }
@@ -65,7 +59,6 @@ const governmentOffices = [
     icon: Stethoscope,
     description: "Health services, medical consultations, and public health programs.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0104",
     emergency: true,
     emergencyHours: "Emergency: 24/7",
     services: [
@@ -79,8 +72,6 @@ const governmentOffices = [
     icon: DraftingCompass,
     description: "Zoning, land use planning, and development permits and clearances.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0105",
-    emergency: false,
     services: [
       { name: "Zoning Clearance", requirements: ["Valid ID", "Land Title", "Survey Plan"] },
       { name: "Development Permit", requirements: ["Valid ID", "Building Plans", "Environmental Clearance"] }
@@ -92,8 +83,6 @@ const governmentOffices = [
     icon: HardHat,
     description: "Infrastructure projects, building permits, and engineering services.",
     hours: "Monday - Friday: 8:00 AM - 5:00 PM",
-    hotline: "(056) 555-0106",
-    emergency: false,
     services: [
       { name: "Building Permit", requirements: ["Valid ID", "Architectural Plans", "Structural Plans"] },
       { name: "Fencing Permit", requirements: ["Valid ID", "Lot Plan", "Barangay Clearance"] }
@@ -137,6 +126,21 @@ export function AppointmentScheduler() {
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   
   useEffect(() => {
+    // Pre-fill user info from localStorage on component mount
+    const savedFullName = localStorage.getItem('fullName');
+    const savedEmail = localStorage.getItem('email');
+    const savedContactNumber = localStorage.getItem('contactNumber');
+    if (savedFullName && savedEmail && savedContactNumber) {
+        setFormData(prev => ({
+            ...prev,
+            fullName: savedFullName,
+            email: savedEmail,
+            contactNumber: savedContactNumber
+        }));
+    }
+  }, []);
+  
+  useEffect(() => {
     if (!isUserLoading && !user) {
         initiateAnonymousSignIn(auth);
     }
@@ -167,6 +171,11 @@ export function AppointmentScheduler() {
       });
       return;
     }
+    // Save user info to localStorage
+    localStorage.setItem('fullName', formData.fullName);
+    localStorage.setItem('email', formData.email);
+    localStorage.setItem('contactNumber', formData.contactNumber);
+
     setStep('officeSelection');
   };
 
@@ -302,11 +311,7 @@ export function AppointmentScheduler() {
                   <Label htmlFor="contactNumber">Contact Number</Label>
                   <Input id="contactNumber" type="tel" value={formData.contactNumber} onChange={(e) => setFormData({...formData, contactNumber: e.target.value})} placeholder="0917 123 4567"/>
                 </div>
-                <div className="flex items-center justify-between pt-4">
-                  <Button variant="outline" onClick={handleBackToHome} className="transition-transform hover:scale-105 active:scale-95">
-                    <ChevronLeft size={16} className="mr-1" />
-                    Back to Home
-                  </Button>
+                <div className="flex items-center justify-end pt-4">
                   <Button
                     onClick={handleContinue}
                     disabled={!formData.fullName || !formData.email || !formData.contactNumber || isUserLoading}
@@ -335,6 +340,22 @@ export function AppointmentScheduler() {
               </Button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <Card
+                    className="flex flex-col cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-[0_0_25px_hsl(var(--primary)/0.6)] overflow-hidden"
+                    onClick={() => router.push('/tracker')}
+                    >
+                    <CardContent className="p-6">
+                        <FileSearch className="h-10 w-10 text-primary mb-4" />
+                        <h3 className="text-xl font-bold">Track Your Document</h3>
+                        <p className="text-muted-foreground mt-2 text-sm">Enter your reference number to check the status of your document.</p>
+                    </CardContent>
+                     <div className="bg-[#040720] text-gray-300 p-6 mt-auto flex-col items-start space-y-4">
+                        <div className='flex items-center gap-2 text-white'>
+                            <span>Check Status Now</span>
+                            <ArrowRight className='h-4 w-4' />
+                        </div>
+                    </div>
+                </Card>
               {governmentOffices.map((office) => {
                 const Icon = office.icon;
                 return (
@@ -353,12 +374,6 @@ export function AppointmentScheduler() {
                         <h4 className="font-bold text-sm text-white">Office Hours</h4>
                         <p className="text-sm text-gray-400 flex items-center gap-2 mt-1">
                             <Clock size={14} /> <span>{office.hours}</span>
-                        </p>
-                        </div>
-                        <div>
-                        <h4 className="font-bold text-sm text-white">Hotline</h4>
-                        <p className="text-sm text-gray-400 flex items-center gap-2 mt-1">
-                            <Phone size={14} /> <span>{office.hotline}</span>
                         </p>
                         </div>
                         {office.emergency && office.emergencyHours && (
@@ -386,10 +401,6 @@ export function AppointmentScheduler() {
                             <div className="flex items-center gap-2">
                                 <Clock size={14} />
                                 <span>{selectedOfficeObj.hours}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Phone size={14} />
-                                <span>Hotline: {selectedOfficeObj.hotline}</span>
                             </div>
                         </div>
                     </div>
@@ -510,5 +521,3 @@ export function AppointmentScheduler() {
     </>
   );
 }
-
-    
