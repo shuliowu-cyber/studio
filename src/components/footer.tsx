@@ -58,19 +58,27 @@ export default function Footer() {
             <ul className="space-y-3 text-gray-400">
               <li className="flex items-start gap-3">
                 <MapPin className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <span>Municipal Hall, Bulan, Sorsogon</span>
+                <a href="https://www.google.com/maps/search/?api=1&query=Municipal+Hall,Bulan,Sorsogon" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                  <span>Municipal Hall, Bulan, Sorsogon</span>
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <Phone className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <span>(056) 123-4567</span>
+                <a href="tel:0561234567" className="hover:text-white transition-colors">
+                  <span>(056) 123-4567</span>
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <span>info@lingap-bulan.gov.ph</span>
+                <a href="mailto:info@lingap-bulan.gov.ph" className="hover:text-white transition-colors">
+                  <span>info@lingap-bulan.gov.ph</span>
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <HelpCircle className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <span>Need help? Contact our support team.</span>
+                <Link href="#" className="hover:text-white transition-colors">
+                  <span>Need help? Contact our support team.</span>
+                </Link>
               </li>
             </ul>
           </div>
