@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle, Download, AlertCircle, Calendar, Clock, ChevronLeft, Loader2, Check, ArrowRight } from 'lucide-react';
+import { CheckCircle, Download, AlertCircle, Calendar, ChevronLeft, Loader2, Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,14 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useFirebase, useUser, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirebase, useUser } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, serverTimestamp, doc, onSnapshot, query, where, Timestamp, getDocs } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where, Timestamp } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrackerForm } from "@/components/tracker/tracker-form";
 import { governmentOffices, Office, WorkingHours } from '@/lib/offices';
-import { addMinutes, format, set, startOfDay, endOfDay, parse } from 'date-fns';
+import { addMinutes, format, set, parse, startOfMonth, endOfMonth, isSameDay } from 'date-fns';
 import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 
@@ -54,13 +54,15 @@ export function AppointmentScheduler() {
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [confirmedAppointmentData, setConfirmedAppointmentData] = useState<any | null>(null);
   
-  // New state for dynamic scheduling
+  // State for dynamic scheduling
   const [settings, setSettings] = useState<OfficeSettingsData | null>(null);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
-  const [appointmentsOnDate, setAppointmentsOnDate] = useState<any[]>([]);
-  const [isLoadingAppointments, setIsLoadingAppointments] = useState(false);
-  const [fullyBookedDates, setFullyBookedDates] = useState<Date[]>([]);
+
+  // State for fetching and managing appointments by month
+  const [displayedMonth, setDisplayedMonth = useState(startOfMonth(new Date()));
+  const [monthlyAppointments, setMonthlyAppointments] = useState<any[]>([]);
+  const [isLoadingMonthlyAppointments, setIsLoadingMonthlyAppointments] = useState(false);
 
 
   useEffect(() => {
@@ -107,32 +109,59 @@ export function AppointmentScheduler() {
     return () => unsub();
   }, [firestore, selectedOfficeObj]);
 
-  // Fetch appointments for a selected date
+  // Fetch all appointments for the displayed month
   useEffect(() => {
-      if (!firestore || !selectedOfficeObj || !selectedDate) {
-          setAppointmentsOnDate([]);
+      if (!firestore || !selectedOfficeObj) {
+          setMonthlyAppointments([]);
           return;
       }
 
-      setIsLoadingAppointments(true);
+      setIsLoadingMonthlyAppointments(true);
       const q = query(
           collection(firestore, "appointments"),
           where("office", "==", selectedOfficeObj.name),
-          where("submittedAt", ">=", startOfDay(selectedDate)),
-          where("submittedAt", "<=", endOfDay(selectedDate))
+          where("submittedAt", ">=", startOfMonth(displayedMonth)),
+          where("submittedAt", "<=", endOfMonth(displayedMonth))
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
           const appointments = snapshot.docs.map(doc => doc.data());
-          setAppointmentsOnDate(appointments);
-          setIsLoadingAppointments(false);
+          setMonthlyAppointments(appointments);
+          setIsLoadingMonthlyAppointments(false);
       }, (error) => {
-          console.error("Error fetching appointments for date:", error);
-          setIsLoadingAppointments(false);
+          console.error("Error fetching monthly appointments:", error);
+          setIsLoadingMonthlyAppointments(false);
       });
       
       return () => unsub();
-  }, [firestore, selectedOfficeObj, selectedDate]);
+  }, [firestore, selectedOfficeObj, displayedMonth]);
+
+  const dailyCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    monthlyAppointments.forEach(app => {
+        const day = format(app.submittedAt.toDate(), 'yyyy-MM-dd');
+        counts[day] = (counts[day] || 0) + 1;
+    });
+    return counts;
+  }, [monthlyAppointments]);
+
+  const fullyBookedDates = useMemo(() => {
+      if (!settings) return [];
+      const fullDates: Date[] = [];
+      for (const dateStr in dailyCounts) {
+          if (dailyCounts[dateStr] >= settings.dailyQuota) {
+              fullDates.push(parse(dateStr, 'yyyy-MM-dd', new Date()));
+          }
+      }
+      return fullDates;
+  }, [dailyCounts, settings]);
+
+  const appointmentsOnDate = useMemo(() => {
+      if (!selectedDate) return [];
+      return monthlyAppointments.filter(app => 
+          isSameDay(app.submittedAt.toDate(), selectedDate)
+      );
+  }, [monthlyAppointments, selectedDate]);
 
 
   const handleOfficeSelect = (office: Office) => {
@@ -464,7 +493,7 @@ export function AppointmentScheduler() {
                     {selectedOfficeObj?.services.map((service) => (
                       <Card
                         key={service.name}
-                        onClick={() => setFormData({ ...formData, service: service.name })}
+                        onClick={() => setFormData({ ...formData, service: service.name, slot: '' })}
                         className={cn(
                           'cursor-pointer transition-all hover:shadow-lg',
                           formData.service === service.name ? 'border-primary ring-2 ring-primary' : 'border-border'
@@ -490,7 +519,7 @@ export function AppointmentScheduler() {
                   </Card>
                 )}
                 
-                {isLoadingSettings && <Loader2 className="animate-spin mx-auto" />}
+                {isLoadingSettings && <div className="flex justify-center p-8"><Loader2 className="animate-spin mx-auto" /></div>}
 
                 {!isLoadingSettings && settings && formData.service && (
                     <div className="grid md:grid-cols-2 gap-6">
@@ -501,6 +530,8 @@ export function AppointmentScheduler() {
                                 selected={selectedDate}
                                 onSelect={setSelectedDate}
                                 fromDate={new Date()}
+                                month={displayedMonth}
+                                onMonthChange={setDisplayedMonth}
                                 disabled={[...blackoutDatesAsDates, ...fullyBookedDates, { dayOfWeek: [0, 6] }]}
                                 className="rounded-md border justify-center flex"
                              />
@@ -511,7 +542,7 @@ export function AppointmentScheduler() {
                             <Label>3. Available Slots</Label>
                             {selectedDate ? (
                                 <>
-                                {isLoadingAppointments ? <Loader2 className="animate-spin mx-auto" /> :
+                                {isLoadingMonthlyAppointments ? <div className="flex justify-center p-8"><Loader2 className="animate-spin mx-auto" /></div> :
                                 (
                                     availableSlots.length > 0 ? (
                                         <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-2">
@@ -568,7 +599,7 @@ export function AppointmentScheduler() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-3 rounded-md bg-secondary text-secondary-foreground text-sm">
-                  <p>Notification sent to: <span className="font-semibold">Secretary/Admin</span></p>
+                  <p>Notification sent to: <span className="font-semibold">{formData.email}</span></p>
                 </div>
                 <Button onClick={handleDownloadForm} className="w-full">
                   <Download size={18} className="mr-2"/>
