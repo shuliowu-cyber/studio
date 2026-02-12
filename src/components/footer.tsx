@@ -15,7 +15,7 @@ const XIcon = ({ className }: { className?: string }) => (
 
 export default function Footer() {
   const socialLinks = [
-    { icon: Facebook, href: "#" },
+    { icon: Facebook, href: "https://www.facebook.com/profile.php?id=61587894233059" },
     { icon: XIcon, href: "#" },
     { icon: Instagram, href: "#" },
     { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
