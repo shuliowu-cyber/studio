@@ -139,6 +139,7 @@ export function AppointmentScheduler() {
             email: savedEmail,
             contactNumber: savedContactNumber
         }));
+        setStep('main');
     }
   }, []);
   
@@ -393,12 +394,6 @@ export function AppointmentScheduler() {
                        </div>
                     </TabsContent>
                 </Tabs>
-                <div className="text-center pt-4">
-                     <Button variant="outline" onClick={() => setStep('onboarding')}>
-                        <ChevronLeft className="mr-2 h-4 w-4" />
-                        Back to Your Information
-                    </Button>
-                </div>
             </div>
         );
 
@@ -530,3 +525,5 @@ export function AppointmentScheduler() {
     </>
   );
 }
+
+    
