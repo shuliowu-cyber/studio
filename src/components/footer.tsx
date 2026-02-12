@@ -39,7 +39,7 @@ export default function Footer() {
               {socialLinks.map((social, index) => {
                 const Icon = social.icon;
                 return (
-                  <Link key={index} href={social.href} className="text-gray-400 hover:text-white bg-gray-700/50 p-2 rounded-full transition-all duration-300 hover:bg-gray-600/50 hover:-translate-y-1">
+                  <Link key={index} href={social.href} className="text-gray-400 hover:text-white bg-gray-700/50 p-2 rounded-full transition-all duration-300 hover:bg-primary hover:-translate-y-1">
                     <Icon className="h-5 w-5" />
                   </Link>
                 );
@@ -76,9 +76,9 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-3">
                 <HelpCircle className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <Link href="#" className="hover:text-white transition-colors">
+                <a href="#" className="hover:text-white transition-colors">
                   <span>Need help? Contact our support team.</span>
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
