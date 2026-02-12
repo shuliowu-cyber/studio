@@ -500,8 +500,7 @@ export function AppointmentScheduler() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="p-3 rounded-md bg-secondary text-secondary-foreground text-sm">
-                  <p>Notification sent to: <span className="font-semibold">lingap.bulan@gmail.com</span></p>
-                  <p className="text-xs mt-1">✓ Data saved to central Firestore database</p>
+                  <p>Notification sent to: <span className="font-semibold">Secretary/Admin</span></p>
                 </div>
                 <Button onClick={handleDownloadForm} className="w-full">
                   <Download size={18} className="mr-2"/>
