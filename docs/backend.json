@@ -224,6 +224,72 @@
         "googleCalendarId",
         "notificationEmail"
       ]
+    },
+    "TrackedDocument": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tracked Document",
+      "description": "Represents a document whose status is tracked by a user.",
+      "type": "object",
+      "properties": {
+        "documentNumber": {
+          "type": "string",
+          "description": "The unique reference number for the document, also used as the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the document requestor."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The email address of the document requestor."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current high-level status of the document (e.g., Pending, Processing, Ready for Pickup, Completed)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the document tracking was initiated."
+        },
+        "updates": {
+          "type": "array",
+          "description": "A chronological list of status updates for the document.",
+          "items": {
+            "$ref": "#/backend/entities/DocumentUpdate"
+          }
+        }
+      },
+      "required": [
+        "documentNumber",
+        "name",
+        "email",
+        "status",
+        "updates",
+        "createdAt"
+      ]
+    },
+    "DocumentUpdate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Document Update",
+      "description": "Represents a single status update in the history of a tracked document.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "The timestamp of when the update occurred.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "A human-readable description of the status update."
+        }
+      },
+      "required": [
+        "date",
+        "description"
+      ]
     }
   },
   "auth": {
@@ -381,10 +447,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/tracked_documents/{documentId}",
+        "definition": {
+          "entityName": "TrackedDocument",
+          "schema": {
+            "$ref": "#/backend/entities/TrackedDocument"
+          },
+          "description": "Stores documents that can be tracked by users via a reference number. Publicly readable by document ID, admin-writable.",
+          "params": [
+            {
+              "name": "documentId",
+              "description": "The unique reference number for the document."
+            }
+          ]
+        }
       }
     ],
     "reasoning": "The Firestore structure is designed to follow best practices for security, scalability, and debuggability, particularly focusing on Authorization Independence.  \n\nUsers: User data is stored in `/users/{userId}`. This path-based ownership is the simplest and most secure way to manage private user data.\n\nBackend Configuration: The backend configuration is stored in a singleton document at `/backend_configuration/{backendConfigurationId}`. There will be only one document of this type, this is useful for storing the connection data for external resources, such as the Google Calendar Id or the Firebase Storage Bucket name.\n\nAppointments: Appointments are stored under `/users/{userId}/appointments/{appointmentId}` to leverage path-based ownership.  This ensures only the user can access their appointments. The `officeId` and `serviceId` are stored in the appointment document, avoiding the need for `get()` calls in security rules.\n\nOffices and Services:  Offices are stored in the `/offices/{officeId}` collection and services in `/offices/{officeId}/services/{serviceId}`. Document Requirements are stored in `/offices/{officeId}/services/{serviceId}/document_requirements/{documentRequirementId}`.  Since there are no specific authorization requirements beyond standard CRUD operations (which can be limited to admins via a separate `/roles_admin/{uid}` check), this structure is sufficient. If more complex authorization is needed, consider adding a `members` map to the office documents and denormalizing it to the service and document requirement documents.\n\nRequest Records: Request records are stored under `/users/{userId}/request_records/{requestRecordId}`. This enables simple and secure rules based on user ownership.\n\nAuthorization Independence: Authorization Independence is achieved through path-based ownership for user-related data (users, appointments, request records) and denormalization for collaborative data (if needed, `members` map on office to services and document requirements).  This eliminates the need for `get()` calls in security rules, ensuring atomic operations.\n\QAPs Support: Segregation is used to ensure secure `list` operations.  User-owned data is stored under the `/users/{userId}` path, ensuring that listing operations are always scoped to a single user.  If collaborative data authorization becomes more complex for offices/services, membership maps should be used in conjunction with structural segregation.\n\nBy adhering to these principles, the proposed Firestore structure provides a solid foundation for the application, enabling secure and efficient data management."
   }
 }
-
-    

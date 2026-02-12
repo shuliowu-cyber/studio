@@ -195,5 +195,18 @@ service cloud.firestore {
         }
       }
     }
+    
+    /**
+     * @description Tracked documents can be created/managed by admins. Authenticated users can read a single document by its ID.
+     * @path /tracked_documents/{documentId}
+     * @allow (write) The admin user creating a new document at `/tracked_documents/REF123`.
+     * @allow (get) Any authenticated user reading `/tracked_documents/REF123`.
+     * @deny (list) Any non-admin user trying to list all documents.
+     * @principle Secures bulk data while allowing specific lookups.
+     */
+    match /tracked_documents/{documentId} {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if isAdmin();
+    }
   }
 }

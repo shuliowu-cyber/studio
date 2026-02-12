@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -9,43 +9,49 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { adminRecords as initialRecords } from "@/lib/data";
 import { ArrowUpDown, Search, Plus, Check, Mail, PhoneCall, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
-import dynamic from "next/dynamic";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "../ui/scroll-area";
-import { collection, doc, orderBy, query, writeBatch } from "firebase/firestore";
-import { useCollection, useFirebase, useMemoFirebase, useUser } from "@/firebase";
+import { collection, doc, orderBy, query, writeBatch, setDoc, serverTimestamp, updateDoc, arrayUnion } from "firebase/firestore";
+import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
-const PickupCalendar = dynamic(() => import("./pickup-calendar").then((mod) => mod.PickupCalendar), {
-    ssr: false,
-    loading: () => <p>Loading calendar...</p>,
-});
+type Appointment = {
+    id: string;
+    fullName: string;
+    email: string;
+    contactNumber: string;
+    office: string;
+    service: string;
+    slot: string;
+    requirements: string[];
+    submittedAt: any;
+    status?: string;
+};
 
-type Record = {
-    id: number;
+type TrackedDocument = {
+    id: string; // from useCollection, this is the document ID (e.g. REF123)
     documentNumber: string;
     name: string;
     email: string;
-    scheduledDate: string;
     status: "Pending" | "Ready for Pickup" | "Archived";
+    createdAt: any;
 };
 
 export function AdminDashboard() {
     const { toast } = useToast();
     const { firestore, user: adminUser, isUserLoading: isAdminLoading } = useFirebase();
-    const { user } = useUser();
 
+    // --- APPOINTMENTS LOGIC ---
     const appointmentsQuery = useMemoFirebase(() => {
         if (!firestore || isAdminLoading || !adminUser || adminUser.isAnonymous) return null;
         return query(collection(firestore, 'appointments'), orderBy('submittedAt', 'desc'));
     }, [firestore, adminUser, isAdminLoading]);
 
-    const { data: appointments, isLoading, error } = useCollection<any>(appointmentsQuery);
+    const { data: appointments, isLoading: isAppointmentsLoading } = useCollection<Appointment>(appointmentsQuery);
 
     const handleClearAllAppointments = () => {
         if (!firestore || !appointments || appointments.length === 0) return;
@@ -82,20 +88,43 @@ export function AdminDashboard() {
         });
     };
     
-    const [records, setRecords] = useState<Record[]>(initialRecords as Record[]);
+    // --- DOCUMENT TRACKING LOGIC ---
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [newDocNumber, setNewDocNumber] = useState("");
     const [newName, setNewName] = useState("");
     const [newEmail, setNewEmail] = useState("");
-    const [newScheduledDate, setNewScheduledDate] = useState("");
+    
+    const trackedDocsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'tracked_documents'), orderBy('createdAt', 'desc'));
+    }, [firestore]);
 
-    const handleStatusChange = (recordId: number, newStatus: "Ready for Pickup" | "Archived") => {
-        setRecords(records.map(r => r.id === recordId ? {...r, status: newStatus} : r));
-    }
+    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
+
+
+    const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
+        if (!firestore) return;
+        const docRef = doc(firestore, "tracked_documents", docId);
+        
+        const newUpdate = {
+            date: serverTimestamp(),
+            description: newStatus === 'Ready for Pickup' ? 'Document is now ready for pickup.' : 'Document has been cleared/archived.'
+        };
+
+        updateDoc(docRef, {
+            status: newStatus,
+            updates: arrayUnion(newUpdate)
+        }).then(() => {
+            toast({ title: `Status updated to ${newStatus}` });
+        }).catch(err => {
+            console.error(err);
+            toast({ variant: 'destructive', title: 'Update failed', description: err.message });
+        });
+    };
 
     const handleAddRecord = () => {
-        if (!newDocNumber || !newName || !newScheduledDate || !newEmail) {
+        if (!newDocNumber || !newName || !newEmail) {
             toast({
                 title: "Missing Information",
                 description: "Please fill out all fields.",
@@ -103,57 +132,41 @@ export function AdminDashboard() {
             });
             return;
         }
+        if (!firestore) return;
 
-        const newRecord: Record = {
-            id: Date.now(), // Use timestamp for a more unique ID
-            documentNumber: newDocNumber,
+        const docId = newDocNumber.toUpperCase();
+        const docRef = doc(firestore, "tracked_documents", docId);
+
+        const newRecordData = {
+            documentNumber: docId,
             name: newName,
             email: newEmail,
-            scheduledDate: newScheduledDate,
             status: "Pending",
+            updates: [{
+                date: serverTimestamp(),
+                description: "Request submitted and is now pending."
+            }],
+            createdAt: serverTimestamp(),
         };
 
-        setRecords([newRecord, ...records]);
-
-        // Reset form and close dialog
-        setNewDocNumber("");
-        setNewName("");
-        setNewEmail("");
-        setNewScheduledDate("");
-        setIsAddDialogOpen(false);
+        setDoc(docRef, newRecordData).then(() => {
+            toast({ title: "Document Added", description: `${docId} is now being tracked.` });
+            setIsAddDialogOpen(false);
+            setNewDocNumber("");
+            setNewName("");
+            setNewEmail("");
+        }).catch(err => {
+            console.error(err);
+            toast({ variant: 'destructive', title: 'Failed to add document', description: err.message });
+        });
     };
 
-    const filteredRecords = records.filter(record => 
+    const filteredRecords = (records || []).filter(record => 
         record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
         record.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const createGoogleCalendarLink = (record: Record) => {
-        const eventDate = new Date(record.scheduledDate.replace(/(\d+)(st|nd|rd|th)/, "$1"));
-        if (isNaN(eventDate.getTime())) {
-            return "#";
-        }
-
-        const startDateTime = new Date(eventDate);
-        startDateTime.setHours(9, 0, 0, 0);
-        
-        const endDateTime = new Date(eventDate);
-        endDateTime.setHours(10, 0, 0, 0);
-
-        const toGoogleFormat = (date: Date) => format(date, "yyyyMMdd'T'HHmmss");
-
-        const dates = `${toGoogleFormat(startDateTime)}/${toGoogleFormat(endDateTime)}`;
-        
-        const params = new URLSearchParams({
-            action: 'TEMPLATE',
-            text: `Document Pickup: ${record.name} (${record.documentNumber})`,
-            details: `Scheduled pickup for document with reference number: ${record.documentNumber}.`,
-            dates: dates,
-        });
-
-        return `https://calendar.google.com/calendar/render?${params.toString()}`;
-    };
 
     const renderTable = (isActive: boolean) => {
         const tableRecords = filteredRecords.filter(r => {
@@ -166,7 +179,7 @@ export function AdminDashboard() {
         return (
             <Card>
                 <CardContent className="pt-0">
-                    <Table>
+                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-[150px]">
@@ -181,14 +194,17 @@ export function AdminDashboard() {
                                 <TableHead>
                                      <Button variant="ghost">Status <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
-                                <TableHead>
-                                     <Button variant="ghost">Scheduled Date <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-                                </TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {tableRecords.length > 0 ? tableRecords.map(record => (
+                             {isRecordsLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="text-center h-24">
+                                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                                    </TableCell>
+                                </TableRow>
+                            ) : tableRecords.length > 0 ? tableRecords.map(record => (
                                 <TableRow key={record.id}>
                                     <TableCell className="font-medium">{record.documentNumber}</TableCell>
                                     <TableCell className="font-medium">{record.name}</TableCell>
@@ -205,10 +221,6 @@ export function AdminDashboard() {
                                             {record.status}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell>
-                                        {record.scheduledDate}
-                                        <div><a href={createGoogleCalendarLink(record)} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">View in Google Calendar</a></div>
-                                    </TableCell>
                                     <TableCell className="text-right">
                                         {record.status === 'Pending' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Ready for Pickup')}>Ready for Pickup</Button>}
                                         {record.status === 'Ready for Pickup' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Archived')}>Clear/Archive</Button>}
@@ -216,7 +228,7 @@ export function AdminDashboard() {
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24">No records found.</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">No records found.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -245,18 +257,16 @@ export function AdminDashboard() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {isLoading ? (
+                        {isAppointmentsLoading ? (
                             <div className="flex justify-center items-center h-[320px]">
                                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                             </div>
-                        ) : error ? (
-                             <p className="text-center py-8 text-destructive">Error loading appointments.</p>
                         ) : (appointments || []).length === 0 ? (
                             <p className="text-center py-8 text-muted-foreground">No appointments yet. Submissions from the scheduler will appear here.</p>
                         ) : (
                             <ScrollArea className="h-[320px] w-full pr-4">
                                 <div className="space-y-4">
-                                    {appointments.map((app: any) => (
+                                    {appointments.map((app) => (
                                         <Card key={app.id}>
                                             <CardContent className="p-4 relative">
                                                 <div className="flex items-start justify-between">
@@ -316,7 +326,6 @@ export function AdminDashboard() {
                 </Card>
             </div>
             <div>
-                <PickupCalendar />
                 <div className="mt-8">
                     <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
                     <Tabs defaultValue="active">
@@ -358,15 +367,6 @@ export function AdminDashboard() {
                                             <div className="space-y-2">
                                                 <Label htmlFor="email">Email</Label>
                                                 <Input id="email" type="email" placeholder="juan.cruz@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="pickup-date">Scheduled Pickup Date & Time</Label>
-                                                <Input
-                                                    id="pickup-date"
-                                                    placeholder="e.g., February 28, 2026 10:00 AM"
-                                                    value={newScheduledDate}
-                                                    onChange={(e) => setNewScheduledDate(e.target.value)}
-                                                />
                                             </div>
                                         </div>
                                         <DialogFooter>

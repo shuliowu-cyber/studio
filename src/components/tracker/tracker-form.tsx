@@ -4,32 +4,59 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { documentStatuses } from "@/lib/data";
 import { CheckCircle2, FileClock, Loader2, Search } from "lucide-react";
+import { useFirebase } from "@/firebase";
+import { doc, getDoc, Timestamp } from "firebase/firestore";
 
 type Status = "idle" | "loading" | "found" | "not_found";
-type DocumentStatus = typeof documentStatuses[keyof typeof documentStatuses];
+
+type DocumentUpdate = {
+    date: string;
+    description: string;
+};
+
+type DocumentStatus = {
+    status: string;
+    updates: DocumentUpdate[];
+};
+
 
 export function TrackerForm() {
     const [refNumber, setRefNumber] = useState("");
     const [status, setStatus] = useState<Status>("idle");
     const [result, setResult] = useState<DocumentStatus | null>(null);
+    const { firestore } = useFirebase();
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (!firestore) return;
         setStatus("loading");
         setResult(null);
 
-        // Simulate API call
-        setTimeout(() => {
-            const foundStatus = documentStatuses[refNumber.toUpperCase() as keyof typeof documentStatuses];
-            if (foundStatus) {
-                setResult(foundStatus);
+        try {
+            const docRef = doc(firestore, "tracked_documents", refNumber.toUpperCase());
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                const formattedData: DocumentStatus = {
+                    status: data.status,
+                    updates: (data.updates || [])
+                        .sort((a: {date: Timestamp}, b: {date: Timestamp}) => b.date.toMillis() - a.date.toMillis())
+                        .map((u: {date: Timestamp, description: string}) => ({
+                            description: u.description,
+                            date: u.date ? u.date.toDate().toLocaleString() : 'Date not available'
+                    }))
+                };
+                setResult(formattedData);
                 setStatus("found");
             } else {
                 setStatus("not_found");
             }
-        }, 1000);
+        } catch (error) {
+            console.error("Error tracking document:", error);
+            setStatus("not_found");
+        }
     };
 
     const getIconForStep = (description: string, index: number, total: number) => {
