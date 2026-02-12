@@ -85,7 +85,7 @@ export default function Footer() {
         </div>
         <div className="mt-12 border-t border-gray-700 pt-8 text-center text-gray-500">
           <p className="mb-4 text-sm">All requests are handled by verified government employees. Your data is protected and processed securely.</p>
-          <p>&copy; {new Date().getFullYear()} Lingap - Bulan Government Services. All rights reserved.</p>
+          <p className="text-sm">&copy; 2026 Lingap - Bulan Government Services. All rights reserved.</p>
            <Link
              href="/admin-login"
              className="text-sm font-medium text-gray-500 transition-colors hover:text-white mt-2 inline-block"
