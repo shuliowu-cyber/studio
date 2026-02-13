@@ -28,7 +28,7 @@ export default function Footer() {
     { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
   ];
 
-  const showAdminLogin = (!user || user.isAnonymous) && pathname !== '/schedule' && pathname !== '/admin-login';
+  const showAdminLogin = !user || user.isAnonymous;
 
   return (
     <footer className="w-full bg-[#040720] dark:bg-black text-gray-300">
