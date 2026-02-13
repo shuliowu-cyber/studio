@@ -94,16 +94,14 @@ export default function Footer() {
         </div>
         <div className="mt-12 border-t border-gray-700 pt-8 text-center text-gray-500">
           <p className="mb-4 text-xs whitespace-nowrap">All requests are handled by verified government employees. Your data is protected and processed securely.</p>
-          <p className="text-xs">&copy; 2026 Lingap - Bulan Government Services. All rights reserved.</p>
+          <p className="text-xs mb-2">&copy; 2026 Lingap - Bulan Government Services. All rights reserved.</p>
           {showAdminLogin && (
-            <div className="mt-4">
-              <Link
-                href="/admin-login"
-                className="text-xs text-gray-500 hover:text-primary transition-colors"
-              >
-                Admin Login
-              </Link>
-            </div>
+            <Link
+              href="/admin-login"
+              className="text-xs text-gray-500 hover:text-primary transition-colors"
+            >
+              Admin Login
+            </Link>
           )}
         </div>
       </div>
