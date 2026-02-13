@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Facebook, Instagram, Linkedin, MapPin, Phone, Mail, HeartHandshake, HelpCircle } from "lucide-react";
+import { useUser } from "@/firebase";
 
 const XIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -18,12 +19,16 @@ const XIcon = ({ className }: { className?: string }) => (
 
 export default function Footer() {
   const pathname = usePathname();
+  const { user } = useUser();
+
   const socialLinks = [
     { icon: Facebook, href: "https://www.facebook.com/profile.php?id=61587894233059" },
     { icon: XIcon, href: "https://x.com/LingapWebsite" },
     { icon: Instagram, href: "https://www.instagram.com/lingap.bulan/" },
     { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
   ];
+
+  const showAdminLogin = (!user || user.isAnonymous) && pathname !== '/schedule' && pathname !== '/admin-login';
 
   return (
     <footer className="w-full bg-[#040720] dark:bg-black text-gray-300">
@@ -90,7 +95,7 @@ export default function Footer() {
         <div className="mt-12 border-t border-gray-700 pt-8 text-center text-gray-500">
           <p className="mb-4 text-xs whitespace-nowrap">All requests are handled by verified government employees. Your data is protected and processed securely.</p>
           <p className="text-xs">&copy; 2026 Lingap - Bulan Government Services. All rights reserved.</p>
-          {pathname !== '/schedule' && pathname !== '/admin-login' && (
+          {showAdminLogin && (
             <div className="mt-4">
               <Link
                 href="/admin-login"
