@@ -187,19 +187,19 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
 
     return (
          <Card>
-            <CardHeader>
-                <CardTitle className="text-xl">{office.name}</CardTitle>
+            <CardHeader className="py-4">
+                <CardTitle className="text-lg">{office.name}</CardTitle>
             </CardHeader>
-            <CardContent className="grid lg:grid-cols-[1fr_2fr] gap-8 items-start">
-                <div className="space-y-6">
+            <CardContent className="grid lg:grid-cols-[250px_1fr] gap-x-6 gap-y-4 items-start p-4">
+                <div className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor={`quota-${office.id}`}>Daily Appointment Quota</Label>
-                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} placeholder="e.g., 25" />
+                        <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Quota</Label>
+                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} placeholder="e.g., 25" className="h-9"/>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor={`interval-${office.id}`}>Time Slot Interval (minutes)</Label>
+                        <Label htmlFor={`interval-${office.id}`} className="text-xs">Interval (minutes)</Label>
                         <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
-                            <SelectTrigger id={`interval-${office.id}`}>
+                            <SelectTrigger id={`interval-${office.id}`} className="h-9">
                                 <SelectValue placeholder="Select interval" />
                             </SelectTrigger>
                             <SelectContent>
@@ -210,18 +210,18 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className='flex flex-col gap-2'>
-                        <Button onClick={handleSave} disabled={isSaving}>
-                            {isSaving ? <Loader2 className="animate-spin" /> : "Save Settings"}
+                    <div className='flex flex-col gap-2 pt-2'>
+                        <Button onClick={handleSave} disabled={isSaving} size="sm">
+                            {isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Settings"}
                         </Button>
-                         <Button onClick={handleClearBlackouts} variant="outline">
-                           Clear All Blackouts
+                         <Button onClick={handleClearBlackouts} variant="outline" size="sm">
+                           Clear Blackouts
                         </Button>
                     </div>
                 </div>
-                <div className="space-y-4">
-                    <Label className="block text-center mb-2 font-medium">Blackout Dates</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/50 p-4 rounded-lg">
+                <div className="space-y-2">
+                    <Label className="block text-center mb-1 text-xs font-medium">Blackout Dates</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 bg-muted/50 p-2 rounded-md">
                         <CustomBlackoutCalendar year={2026} month={1} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
                         <CustomBlackoutCalendar year={2026} month={2} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
                     </div>
