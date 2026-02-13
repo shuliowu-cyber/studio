@@ -7,10 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Check, Loader2, Plus, Mail } from "lucide-react";
+import { ArrowUpDown, Search, Check, Loader2, Plus, Mail, Archive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { collection, doc, orderBy, query, updateDoc, arrayUnion, setDoc } from "firebase/firestore";
+import { collection, doc, orderBy, query, updateDoc, setDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
 import {
   Dialog,
@@ -31,9 +31,9 @@ type TrackedDocument = {
     documentNumber: string;
     name: string;
     email: string;
-    status: "Pending" | "Ready for Pickup" | "Archived";
+    status: "Pending" | "Ready for Pickup" | "Completed";
+    isArchived: boolean;
     createdAt: any;
-    updates: { date: any; description: string }[];
     office?: string;
     service?: string;
     requirements?: string;
@@ -43,17 +43,18 @@ export function DocumentManager() {
     const { toast } = useToast();
     const { firestore } = useFirebase();
     const [searchTerm, setSearchTerm] = useState("");
+    const [activeTab, setActiveTab] = useState("active");
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [newDocData, setNewDocData] = useState({ documentNumber: '', name: '', email: '' });
     const [isCreating, setIsCreating] = useState(false);
     const [sendingEmailForId, setSendingEmailForId] = useState<string | null>(null);
 
-    const trackedDocsQuery = useMemoFirebase(() => {
+    const docsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        return query(collection(firestore, 'tracked_documents'), orderBy('createdAt', 'desc'));
+        return query(collection(firestore, 'documents'), orderBy('createdAt', 'desc'));
     }, [firestore]);
 
-    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(trackedDocsQuery);
+    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(docsQuery);
 
     const handleCreateDocument = async () => {
         if (!firestore) return;
@@ -69,17 +70,14 @@ export function DocumentManager() {
 
         try {
             const docId = newDocData.documentNumber.toUpperCase();
-            const docRef = doc(firestore, "tracked_documents", docId);
-            const newUpdate = {
-                date: new Date(),
-                description: 'Document tracking initiated.'
-            };
+            const docRef = doc(firestore, "documents", docId);
             await setDoc(docRef, {
                 ...newDocData,
                 documentNumber: docId,
                 status: 'Pending',
+                isArchived: false,
                 createdAt: new Date(),
-                updates: [newUpdate]
+                updates: [{ date: new Date(), description: 'Document tracking initiated.' }]
             });
             toast({ title: 'Document Added', description: `Tracking for ${docId} has started.` });
             setIsAddDialogOpen(false);
@@ -97,9 +95,10 @@ export function DocumentManager() {
 
         setSendingEmailForId(docRecord.id);
 
-        const emailjsServiceId = 'service_tsfbjju';
-        const emailjsTemplateId = 'template_uq16akn';
+        const emailjsServiceId = 'service_o3h8cg8';
+        const emailjsTemplateId = 'template_m5ohcab';
         const emailjsPublicKey = '93-aYvgbxAJDfCdxl';
+        const pickupDateTime = format(new Date(), 'PPP p');
 
         try {
             emailjs.init(emailjsPublicKey);
@@ -107,23 +106,19 @@ export function DocumentManager() {
             const templateParams = {
                 to_email: docRecord.email,
                 citizen_name: docRecord.name,
-                document_number: docRecord.documentNumber,
-                pickup_date: format(new Date(), 'MMMM d, yyyy'),
-                pickup_time: format(new Date(), 'h:mm a'),
+                reference_number: docRecord.documentNumber,
+                office: docRecord.office || 'Municipal Office',
+                service: docRecord.service || 'Document Processing',
+                slot: pickupDateTime,
+                requirements: docRecord.requirements || 'Valid ID',
                 year: new Date().getFullYear().toString()
             };
 
             await emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams);
             
-            const docRef = doc(firestore, "tracked_documents", docRecord.id);
-            const newUpdate = {
-                date: new Date(),
-                description: `Document is ready for pickup. Email notification sent to ${docRecord.email}.`
-            };
-
+            const docRef = doc(firestore, "documents", docRecord.id);
             await updateDoc(docRef, {
                 status: "Ready for Pickup",
-                updates: arrayUnion(newUpdate)
             });
 
             toast({ title: `Status updated to Ready for Pickup`, description: `Email notification sent to ${docRecord.email}.` });
@@ -140,23 +135,17 @@ export function DocumentManager() {
         }
     };
 
-    const handleStatusChange = (docId: string, newStatus: "Ready for Pickup" | "Archived") => {
+    const handleArchive = (docId: string) => {
         if (!firestore) return;
-        const docRef = doc(firestore, "tracked_documents", docId);
+        const docRef = doc(firestore, "documents", docId);
         
-        const newUpdate = {
-            date: new Date(),
-            description: newStatus === 'Ready for Pickup' ? 'Document is now ready for pickup.' : 'Document has been cleared/archived.'
-        };
-
         updateDoc(docRef, {
-            status: newStatus,
-            updates: arrayUnion(newUpdate)
+            isArchived: true
         }).then(() => {
-            toast({ title: `Status updated to ${newStatus}` });
+            toast({ title: 'Document Archived' });
         }).catch(err => {
             console.error(err);
-            toast({ variant: 'destructive', title: 'Update failed', description: err.message });
+            toast({ variant: 'destructive', title: 'Archive failed', description: err.message });
         });
     };
 
@@ -166,12 +155,9 @@ export function DocumentManager() {
         record.email.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const renderTable = (isActive: boolean) => {
+    const renderTable = (tab: 'active' | 'archived') => {
         const tableRecords = filteredRecords.filter(r => {
-            if (isActive) {
-                return r.status === 'Pending' || r.status === 'Ready for Pickup';
-            }
-            return r.status === 'Archived';
+            return tab === 'active' ? !r.isArchived : r.isArchived;
         });
         
         return (
@@ -181,50 +167,55 @@ export function DocumentManager() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-[150px]">
-                                    <Button variant="ghost">Document Number <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                    <Button variant="ghost">Document # <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
                                 <TableHead className="w-[200px]">
-                                    <Button variant="ghost">Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                    <Button variant="ghost">Citizen Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
                                 <TableHead className="w-[200px]">
                                     <Button variant="ghost">Email <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
                                 <TableHead>
-                                     <Button variant="ghost">Status <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
+                                     <Button variant="ghost">Office / Service <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
                                 </TableHead>
+                                <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                              {isRecordsLoading ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24">
+                                    <TableCell colSpan={6} className="text-center h-24">
                                         <Loader2 className="mx-auto h-6 w-6 animate-spin" />
                                     </TableCell>
                                 </TableRow>
                             ) : tableRecords.length > 0 ? tableRecords.map(record => (
                                 <TableRow key={record.id}>
                                     <TableCell className="font-medium">{record.documentNumber}</TableCell>
-                                    <TableCell className="font-medium">{record.name}</TableCell>
-                                    <TableCell className="font-medium">{record.email}</TableCell>
+                                    <TableCell>{record.name}</TableCell>
+                                    <TableCell>{record.email}</TableCell>
+                                    <TableCell>
+                                        <div className="font-medium">{record.office || 'N/A'}</div>
+                                        <div className="text-sm text-muted-foreground">{record.service || 'N/A'}</div>
+                                    </TableCell>
                                     <TableCell>
                                         <Badge 
-                                            variant={record.status === 'Pending' ? 'destructive' : 'default'}
-                                            className={cn('flex items-center w-fit', {
-                                                'bg-yellow-500 text-white': record.status === 'Pending',
-                                                'bg-green-600 text-primary-foreground hover:bg-green-700': record.status === 'Ready for Pickup',
-                                                'bg-slate-500 text-primary-foreground': record.status === 'Archived',
+                                            className={cn({
+                                                'bg-yellow-100 text-yellow-800 border-yellow-200': record.status === 'Pending',
+                                                'bg-green-100 text-green-800 border-green-200': record.status === 'Ready for Pickup',
+                                                'bg-slate-100 text-slate-800 border-slate-200': record.status === 'Completed',
+                                                'bg-gray-100 text-gray-800 border-gray-200': record.isArchived,
                                             })}
+                                            variant="outline"
                                         >
-                                            {record.status === 'Ready for Pickup' && <Check className="mr-1 h-3 w-3" />}
-                                            {record.status === 'Pending' && <span className="w-2 h-2 mr-2 rounded-full bg-white animate-pulse" />}
-                                            {record.status}
+                                            {record.isArchived ? 'Archived' : record.status}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">
-                                        {record.status === 'Pending' && (
+                                    <TableCell className="text-right space-x-2">
+                                        {!record.isArchived && record.status === 'Pending' && (
                                              <Button 
-                                                variant="outline" 
+                                                variant="default"
+                                                className="bg-green-600 hover:bg-green-700" 
                                                 size="sm" 
                                                 onClick={() => handleSetReadyForPickupAndEmail(record)}
                                                 disabled={sendingEmailForId === record.id}
@@ -233,12 +224,17 @@ export function DocumentManager() {
                                                 Ready for Pickup
                                             </Button>
                                         )}
-                                        {record.status === 'Ready for Pickup' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Archived')}>Clear/Archive</Button>}
+                                        {!record.isArchived && (
+                                            <Button variant="outline" size="sm" onClick={() => handleArchive(record.id)}>
+                                                <Archive className="mr-2 h-4 w-4"/>
+                                                Archive
+                                            </Button>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             )) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24">No records found.</TableCell>
+                                    <TableCell colSpan={6} className="text-center h-24">No documents in this tab.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -251,7 +247,7 @@ export function DocumentManager() {
     return (
         <div>
             <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-            <Tabs defaultValue="active">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <div className="flex justify-between items-center mb-4">
                     <TabsList>
                         <TabsTrigger value="active">Active</TabsTrigger>
@@ -261,7 +257,7 @@ export function DocumentManager() {
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input 
-                                placeholder="Search by name, email, or number..." 
+                                placeholder="Search records..." 
                                 className="pl-10 w-64"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -271,14 +267,14 @@ export function DocumentManager() {
                             <DialogTrigger asChild>
                                 <Button>
                                     <Plus className="mr-2 h-4 w-4" />
-                                    Add Tracked Docs
+                                    Add Document
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="sm:max-w-md">
                                 <DialogHeader>
-                                    <DialogTitle>Add New Tracked Document</DialogTitle>
+                                    <DialogTitle>Add New Document Record</DialogTitle>
                                     <DialogDescription>
-                                       Manually create a new document record to be tracked. The initial status will be 'Pending'.
+                                       Manually create a new document to be tracked.
                                     </DialogDescription>
                                 </DialogHeader>
                                 <div className="space-y-4 py-4">
@@ -320,11 +316,7 @@ export function DocumentManager() {
                                         Cancel
                                     </Button>
                                     <Button onClick={handleCreateDocument} disabled={isCreating}>
-                                        {isCreating ? (
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        ) : (
-                                            <Plus className="mr-2 h-4 w-4" />
-                                        )}
+                                        {isCreating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
                                         {isCreating ? 'Adding...' : 'Add Document'}
                                     </Button>
                                 </DialogFooter>
@@ -332,8 +324,8 @@ export function DocumentManager() {
                         </Dialog>
                     </div>
                 </div>
-                <TabsContent value="active">{renderTable(true)}</TabsContent>
-                <TabsContent value="archived">{renderTable(false)}</TabsContent>
+                <TabsContent value="active">{renderTable('active')}</TabsContent>
+                <TabsContent value="archived">{renderTable('archived')}</TabsContent>
             </Tabs>
         </div>
     );

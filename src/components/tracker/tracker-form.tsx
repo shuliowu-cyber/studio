@@ -34,7 +34,7 @@ export function TrackerForm() {
         setResult(null);
 
         try {
-            const docRef = doc(firestore, "tracked_documents", refNumber.toUpperCase());
+            const docRef = doc(firestore, "documents", refNumber.toUpperCase());
             const docSnap = await getDoc(docRef);
 
             if (docSnap.exists()) {
@@ -74,7 +74,7 @@ export function TrackerForm() {
             <form onSubmit={handleSubmit} className="flex w-full items-center space-x-2">
                 <Input
                     type="text"
-                    placeholder="Enter reference number (e.g., REF123456)"
+                    placeholder="Enter reference number (e.g., T-12345)"
                     value={refNumber}
                     onChange={(e) => setRefNumber(e.target.value)}
                     className="h-12 text-base"
