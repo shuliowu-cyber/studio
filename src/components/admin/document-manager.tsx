@@ -40,7 +40,7 @@ export function DocumentManager() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Form state for adding a new document
-  const [newDoc, setNewDoc] = useState({ name: '', email: '', documentNumber: '', pickupDate: '' });
+  const [newDoc, setNewDoc] = useState({ name: '', email: '', documentNumber: '', pickupDate: '', pickupTime: '' });
 
   useEffect(() => {
     if (!db) return;
@@ -201,7 +201,7 @@ export function DocumentManager() {
         });
         toast.success('Document added successfully!', { id: toastId });
         setIsAddModalOpen(false);
-        setNewDoc({ name: '', email: '', documentNumber: '', pickupDate: '' });
+        setNewDoc({ name: '', email: '', documentNumber: '', pickupDate: '', pickupTime: '' });
     } catch (error: any) {
         console.error("Error adding document: ", error);
         toast.error(`Failed to add document: ${error.message}`, { id: toastId });
@@ -321,9 +321,15 @@ export function DocumentManager() {
                             <Label htmlFor="email">Email</Label>
                             <Input id="email" type="email" value={newDoc.email} onChange={(e) => setNewDoc({...newDoc, email: e.target.value})} placeholder="e.g., juan@example.com" required/>
                         </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="pickupDate">Pickup Date</Label>
-                            <Input id="pickupDate" type="date" value={newDoc.pickupDate} onChange={(e) => setNewDoc({...newDoc, pickupDate: e.target.value})} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="pickupDate">Pickup Date</Label>
+                                <Input id="pickupDate" type="date" value={newDoc.pickupDate} onChange={(e) => setNewDoc({...newDoc, pickupDate: e.target.value})} />
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="pickupTime">Pickup Time</Label>
+                                <Input id="pickupTime" type="time" value={newDoc.pickupTime} onChange={(e) => setNewDoc({...newDoc, pickupTime: e.target.value})} />
+                            </div>
                         </div>
                         <DialogFooter>
                             <DialogClose asChild>
