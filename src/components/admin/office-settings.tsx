@@ -10,10 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from "@/hooks/use-toast";
 import { collection, doc, setDoc } from "firebase/firestore";
 import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import { governmentOffices, Office } from '@/lib/offices';
-import { format } from 'date-fns';
+import { governmentOffices, Office, WorkingHours } from '@/lib/offices';
+import { format, addMinutes, set } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type OfficeSettingsData = {
     id?: string; // The office ID, which is the document ID in Firestore
@@ -23,6 +25,37 @@ type OfficeSettingsData = {
 };
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+
+function generateTimeSlots(workingHours: WorkingHours, interval: number, date: Date): Date[] {
+    const slots: Date[] = [];
+    if (!workingHours || !interval || !date) return slots;
+
+    const [startHour, startMinute] = workingHours.start.split(':').map(Number);
+    const [endHour, endMinute] = workingHours.end.split(':').map(Number);
+
+    let currentTime = set(date, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+    const endTime = set(date, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
+
+    const breakStartTime = workingHours.breakStart ? set(date, { hours: Number(workingHours.breakStart.split(':')[0]), minutes: Number(workingHours.breakStart.split(':')[1])}) : null;
+    const breakEnd = workingHours.breakEnd ? set(date, { hours: Number(workingHours.breakEnd.split(':')[0]), minutes: Number(workingHours.breakEnd.split(':')[1])}) : null;
+
+    while (currentTime < endTime) {
+        let inBreak = false;
+        if (breakStartTime && breakEnd) {
+            if (currentTime >= breakStartTime && currentTime < breakEnd) {
+                inBreak = true;
+            }
+        }
+
+        if (!inBreak) {
+            slots.push(new Date(currentTime));
+        }
+        currentTime = addMinutes(currentTime, interval);
+    }
+    return slots;
+};
+
 
 /**
  * Builds a grid of days for a given month and year.
@@ -59,7 +92,7 @@ function CustomBlackoutCalendar({
     year: number;
     month: number;
     blackoutDates: string[];
-    onDateClick: (dateStr: string) => void;
+    onDateClick: (date: Date) => void;
 }) {
     const monthGrid = useMemo(() => buildMonthGrid(year, month), [year, month]);
     const monthName = new Date(year, month).toLocaleString('default', { month: 'long' });
@@ -84,13 +117,14 @@ function CustomBlackoutCalendar({
                     if (day === null) {
                         return <div key={`empty-${index}`} className="aspect-square"></div>;
                     }
-                    const dateStr = format(new Date(year, month, day), 'yyyy-MM-dd');
+                    const date = new Date(year, month, day);
+                    const dateStr = format(date, 'yyyy-MM-dd');
                     const isBlackout = blackoutDates.includes(dateStr);
 
                     return (
                         <button
                             key={day}
-                            onClick={() => onDateClick(dateStr)}
+                            onClick={() => onDateClick(date)}
                             className={cn(
                                 'aspect-square flex items-center justify-center rounded-md text-sm transition-colors',
                                 isBlackout
@@ -107,6 +141,72 @@ function CustomBlackoutCalendar({
     );
 }
 
+function TimeSlotsPreviewDialog({
+    office,
+    date,
+    settings,
+    isOpen,
+    onClose,
+    onToggleBlackout
+}: {
+    office: Office;
+    date: Date;
+    settings: OfficeSettingsData;
+    isOpen: boolean;
+    onClose: () => void;
+    onToggleBlackout: () => void;
+}) {
+    const slots = useMemo(() => {
+        if (!office || !settings) return [];
+        return generateTimeSlots(office.workingHours, settings.slotInterval, date);
+    }, [office, date, settings.slotInterval]);
+
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const isBlackout = settings.blackoutDates.includes(dateStr);
+
+    return (
+        <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Availability for {format(date, 'MMMM d, yyyy')}</DialogTitle>
+                    <DialogDescription>
+                        Showing all potential slots based on office hours. This does not reflect live bookings.
+                    </DialogDescription>
+                </DialogHeader>
+                
+                {isBlackout ? (
+                     <div className="text-center p-8 bg-muted rounded-md">
+                        <p className="font-bold text-lg text-destructive">This day is currently blacked out.</p>
+                        <p className="text-muted-foreground">No appointments can be booked.</p>
+                     </div>
+                ) : (
+                    <ScrollArea className="h-64 border rounded-md p-4">
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                            {slots.map(slot => (
+                                <div key={slot.toISOString()} className="bg-background text-center border p-2 rounded-md text-sm">
+                                    {format(slot, 'hh:mm a')}
+                                </div>
+                            ))}
+                        </div>
+                         {slots.length === 0 && <p className="text-center text-muted-foreground">No slots generated for this day.</p>}
+                    </ScrollArea>
+                )}
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>Close</Button>
+                    <Button
+                        variant={isBlackout ? "default" : "destructive"}
+                        onClick={onToggleBlackout}
+                    >
+                        {isBlackout ? "Make Day Available" : "Blackout Entire Day"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+
 /**
  * Manages the settings for a single office, including quotas, intervals, and blackout dates.
  */
@@ -119,6 +219,7 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     const [slotInterval, setSlotInterval] = useState(30);
     const [blackoutDates, setBlackoutDates] = useState<string[]>([]);
     const [isSaving, setIsSaving] = useState(false);
+    const [viewingDate, setViewingDate] = useState<Date | null>(null);
 
     /**
      * When initialSettings are loaded from Firestore, update the component's state.
@@ -177,7 +278,7 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
         });
     }
 
-    const handleToggleBlackout = (dateStr: string) => {
+    const toggleBlackoutDate = (dateStr: string) => {
         setBlackoutDates(prev =>
             prev.includes(dateStr)
                 ? prev.filter(d => d !== dateStr)
@@ -185,59 +286,82 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
         );
     };
 
+    const handleDateClick = (date: Date) => {
+        setViewingDate(date);
+    };
+    
+    const handleCloseDialog = () => {
+        setViewingDate(null);
+    };
+
     return (
-         <Card>
-            <CardHeader className="py-4">
-                <CardTitle className="text-lg">{office.name}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid lg:grid-cols-[250px_1fr] gap-x-6 gap-y-4 items-start p-4">
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Quota</Label>
-                        <Select value={String(dailyQuota)} onValueChange={(val) => setDailyQuota(Number(val))}>
-                            <SelectTrigger id={`quota-${office.id}`} className="h-9">
-                                <SelectValue placeholder="Select quota" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="20">20</SelectItem>
-                                <SelectItem value="30">30</SelectItem>
-                                <SelectItem value="40">40</SelectItem>
-                            </SelectContent>
-                        </Select>
+         <>
+            <Card>
+                <CardHeader className="py-4">
+                    <CardTitle className="text-lg">{office.name}</CardTitle>
+                </CardHeader>
+                <CardContent className="grid lg:grid-cols-[250px_1fr] gap-x-6 gap-y-4 items-start p-4">
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Quota</Label>
+                            <Select value={String(dailyQuota)} onValueChange={(val) => setDailyQuota(Number(val))}>
+                                <SelectTrigger id={`quota-${office.id}`} className="h-9">
+                                    <SelectValue placeholder="Select quota" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="10">10</SelectItem>
+                                    <SelectItem value="20">20</SelectItem>
+                                    <SelectItem value="30">30</SelectItem>
+                                    <SelectItem value="40">40</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor={`interval-${office.id}`} className="text-xs">Interval (minutes)</Label>
+                            <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
+                                <SelectTrigger id={`interval-${office.id}`} className="h-9">
+                                    <SelectValue placeholder="Select interval" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="15">15 minutes</SelectItem>
+                                    <SelectItem value="30">30 minutes</SelectItem>
+                                    <SelectItem value="45">45 minutes</SelectItem>
+                                    <SelectItem value="60">60 minutes</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className='flex flex-col gap-2 pt-2'>
+                            <Button onClick={handleSave} disabled={isSaving} size="sm">
+                                {isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Settings"}
+                            </Button>
+                            <Button onClick={handleClearBlackouts} variant="outline" size="sm">
+                            Clear Blackouts
+                            </Button>
+                        </div>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor={`interval-${office.id}`} className="text-xs">Interval (minutes)</Label>
-                        <Select value={String(slotInterval)} onValueChange={(val) => setSlotInterval(Number(val))}>
-                            <SelectTrigger id={`interval-${office.id}`} className="h-9">
-                                <SelectValue placeholder="Select interval" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="15">15 minutes</SelectItem>
-                                <SelectItem value="30">30 minutes</SelectItem>
-                                <SelectItem value="45">45 minutes</SelectItem>
-                                <SelectItem value="60">60 minutes</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <Label className="block text-center mb-1 text-xs font-medium">Blackout Dates</Label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 bg-muted/50 p-2 rounded-md">
+                            <CustomBlackoutCalendar year={2026} month={1} blackoutDates={blackoutDates} onDateClick={handleDateClick} />
+                            <CustomBlackoutCalendar year={2026} month={2} blackoutDates={blackoutDates} onDateClick={handleDateClick} />
+                        </div>
                     </div>
-                    <div className='flex flex-col gap-2 pt-2'>
-                        <Button onClick={handleSave} disabled={isSaving} size="sm">
-                            {isSaving ? <Loader2 className="animate-spin h-4 w-4" /> : "Save Settings"}
-                        </Button>
-                         <Button onClick={handleClearBlackouts} variant="outline" size="sm">
-                           Clear Blackouts
-                        </Button>
-                    </div>
-                </div>
-                <div className="space-y-2">
-                    <Label className="block text-center mb-1 text-xs font-medium">Blackout Dates</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 bg-muted/50 p-2 rounded-md">
-                        <CustomBlackoutCalendar year={2026} month={1} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
-                        <CustomBlackoutCalendar year={2026} month={2} blackoutDates={blackoutDates} onDateClick={handleToggleBlackout} />
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+                </CardContent>
+            </Card>
+            {viewingDate && (
+                 <TimeSlotsPreviewDialog
+                    office={office}
+                    date={viewingDate}
+                    settings={{ dailyQuota, slotInterval, blackoutDates }}
+                    isOpen={!!viewingDate}
+                    onClose={handleCloseDialog}
+                    onToggleBlackout={() => {
+                        toggleBlackoutDate(format(viewingDate, 'yyyy-MM-dd'));
+                        handleCloseDialog();
+                    }}
+                />
+            )}
+         </>
     );
 }
 
