@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Check, Loader2, Plus } from "lucide-react";
+import { ArrowUpDown, Search, Check, Loader2, Plus, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { collection, doc, orderBy, query, updateDoc, arrayUnion, setDoc } from "firebase/firestore";
@@ -22,6 +22,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from "@/components/ui/label";
+import emailjs from '@emailjs/browser';
+import { format } from "date-fns";
+
 
 type TrackedDocument = {
     id: string;
@@ -31,6 +34,9 @@ type TrackedDocument = {
     status: "Pending" | "Ready for Pickup" | "Archived";
     createdAt: any;
     updates: { date: any; description: string }[];
+    office?: string;
+    service?: string;
+    requirements?: string;
 };
 
 export function DocumentManager() {
@@ -40,6 +46,7 @@ export function DocumentManager() {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [newDocData, setNewDocData] = useState({ documentNumber: '', name: '', email: '' });
     const [isCreating, setIsCreating] = useState(false);
+    const [sendingEmailForId, setSendingEmailForId] = useState<string | null>(null);
 
     const trackedDocsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -82,6 +89,54 @@ export function DocumentManager() {
             toast({ variant: 'destructive', title: 'Creation failed', description: err.message });
         } finally {
             setIsCreating(false);
+        }
+    };
+    
+    const handleSetReadyForPickupAndEmail = async (docRecord: TrackedDocument) => {
+        if (!firestore || sendingEmailForId === docRecord.id) return;
+
+        setSendingEmailForId(docRecord.id);
+
+        const emailjsServiceId = 'service_tsfbjju';
+        const emailjsTemplateId = 'template_uq16akn';
+        const emailjsPublicKey = '93-aYvgbxAJDfCdxl';
+
+        try {
+            emailjs.init(emailjsPublicKey);
+
+            const templateParams = {
+                to_email: docRecord.email,
+                citizen_name: docRecord.name,
+                document_number: docRecord.documentNumber,
+                pickup_date: format(new Date(), 'MMMM d, yyyy'),
+                pickup_time: format(new Date(), 'h:mm a'),
+                year: new Date().getFullYear().toString()
+            };
+
+            await emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams);
+            
+            const docRef = doc(firestore, "tracked_documents", docRecord.id);
+            const newUpdate = {
+                date: new Date(),
+                description: `Document is ready for pickup. Email notification sent to ${docRecord.email}.`
+            };
+
+            await updateDoc(docRef, {
+                status: "Ready for Pickup",
+                updates: arrayUnion(newUpdate)
+            });
+
+            toast({ title: `Status updated to Ready for Pickup`, description: `Email notification sent to ${docRecord.email}.` });
+
+        } catch (error: any) {
+            console.error("Failed to set status and send email:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Action Failed',
+                description: error.text || error.message || 'Could not update status or send email.',
+            });
+        } finally {
+            setSendingEmailForId(null);
         }
     };
 
@@ -158,15 +213,26 @@ export function DocumentManager() {
                                             className={cn('flex items-center w-fit', {
                                                 'bg-yellow-500 text-white': record.status === 'Pending',
                                                 'bg-green-600 text-primary-foreground hover:bg-green-700': record.status === 'Ready for Pickup',
+                                                'bg-slate-500 text-primary-foreground': record.status === 'Archived',
                                             })}
                                         >
                                             {record.status === 'Ready for Pickup' && <Check className="mr-1 h-3 w-3" />}
-                                            {record.status === 'Pending' && <span className="w-2 h-2 mr-2 rounded-full bg-white" />}
+                                            {record.status === 'Pending' && <span className="w-2 h-2 mr-2 rounded-full bg-white animate-pulse" />}
                                             {record.status}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        {record.status === 'Pending' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Ready for Pickup')}>Ready for Pickup</Button>}
+                                        {record.status === 'Pending' && (
+                                             <Button 
+                                                variant="outline" 
+                                                size="sm" 
+                                                onClick={() => handleSetReadyForPickupAndEmail(record)}
+                                                disabled={sendingEmailForId === record.id}
+                                            >
+                                                {sendingEmailForId === record.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
+                                                Ready for Pickup
+                                            </Button>
+                                        )}
                                         {record.status === 'Ready for Pickup' && <Button variant="outline" size="sm" onClick={() => handleStatusChange(record.id, 'Archived')}>Clear/Archive</Button>}
                                     </TableCell>
                                 </TableRow>
