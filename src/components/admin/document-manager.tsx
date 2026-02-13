@@ -58,7 +58,6 @@ export function DocumentManager() {
     email: '',
     pickupDate: '',
     pickupTime: '',
-    requirements: '',
   });
   const [isSubmittingNewDoc, setIsSubmittingNewDoc] = useState(false);
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
@@ -97,7 +96,7 @@ export function DocumentManager() {
           });
           toast({ title: 'Document Added', description: `Tracked document for ${newDoc.name} has been created.` });
           setIsAddDialogOpen(false);
-          setNewDoc({ referenceNumber: '', name: '', email: '', pickupDate: '', pickupTime: '', requirements: '' });
+          setNewDoc({ referenceNumber: '', name: '', email: '', pickupDate: '', pickupTime: '' });
       } catch (error: any) {
           console.error("Error adding document:", error);
           toast({ variant: 'destructive', title: 'Failed to Add Document', description: error.message });
@@ -288,10 +287,6 @@ export function DocumentManager() {
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="pickup-time" className="text-right">Pickup Time</Label>
                         <Input id="pickup-time" type="time" value={newDoc.pickupTime} onChange={(e) => setNewDoc({...newDoc, pickupTime: e.target.value})} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="requirements" className="text-right">Requirements</Label>
-                        <Input id="requirements" value={newDoc.requirements} onChange={(e) => setNewDoc({...newDoc, requirements: e.target.value})} className="col-span-3" placeholder="e.g. Valid ID"/>
                     </div>
                 </div>
                 <DialogFooter>
