@@ -95,9 +95,9 @@ export function DocumentManager() {
 
         setSendingEmailForId(docRecord.id);
 
-        const emailjsServiceId = 'service_o3h8cg8';
-        const emailjsTemplateId = 'template_m5ohcab';
-        const emailjsPublicKey = '93-aYvgbxAJDfCdxl';
+        const emailjsServiceId = 'service_js7pmtm';
+        const emailjsTemplateId = 'template_tpbn3u5';
+        const emailjsPublicKey = 'fQVzAAvVR_64xx7Sg';
         const pickupDateTime = format(new Date(), 'PPP p');
 
         try {
