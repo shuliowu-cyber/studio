@@ -9,7 +9,7 @@ import { toast } from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowUpDown, Mail, PlusCircle, Search } from 'lucide-react';
+import { ArrowUpDown, Mail, PlusCircle, Search, Archive } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
@@ -27,7 +27,7 @@ interface DocumentRequest {
   requirements?: string;
 }
 
-type SortKey = keyof DocumentRequest | 'name' | 'email' | 'status' | 'createdAt';
+type SortKey = keyof DocumentRequest | 'name' | 'email' | 'status' | 'createdAt' | 'documentNumber';
 
 export function DocumentManager() {
   const { firestore: db } = useFirebase();
@@ -166,6 +166,22 @@ export function DocumentManager() {
         console.error('Error logging notification:', error);
         }
     };
+    
+  const handleArchiveDocument = async (docId: string) => {
+    if (!db) return;
+    const toastId = toast.loading('Archiving document...');
+    try {
+        const docRef = doc(db, 'documents', docId);
+        await updateDoc(docRef, {
+            isArchived: true,
+            updatedAt: serverTimestamp(),
+        });
+        toast.success('Document archived.', { id: toastId });
+    } catch (error: any) {
+        console.error("Error archiving document: ", error);
+        toast.error(`Failed to archive: ${error.message}`, { id: toastId });
+    }
+  };
 
   const handleAddDocument = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -332,6 +348,9 @@ export function DocumentManager() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
+              <TableHead onClick={() => requestSort('documentNumber')}>
+                <div className="flex items-center cursor-pointer">Document # {getSortIcon('documentNumber')}</div>
+              </TableHead>
               <TableHead onClick={() => requestSort('name')}>
                 <div className="flex items-center cursor-pointer">Name {getSortIcon('name')}</div>
               </TableHead>
@@ -346,26 +365,35 @@ export function DocumentManager() {
           </TableHeader>
           <TableBody>
             {loading ? (
-                <TableRow><TableCell colSpan={4} className="h-24 text-center">Loading...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="h-24 text-center">Loading...</TableCell></TableRow>
             ) : filteredDocuments.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="h-24 text-center">No documents found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="h-24 text-center">No documents found.</TableCell></TableRow>
             ) : (
               filteredDocuments.map((doc) => (
                 <TableRow key={doc.id}>
-                  <TableCell className="font-medium">{doc.name}<br/><span className="text-xs text-muted-foreground font-mono">{doc.documentNumber}</span></TableCell>
+                  <TableCell className="font-medium font-mono">{doc.documentNumber}</TableCell>
+                  <TableCell className="font-medium">{doc.name}</TableCell>
                   <TableCell>{doc.email}</TableCell>
                   <TableCell>{getStatusBadge(doc.status)}</TableCell>
                   <TableCell>
-                    {(doc.status === 'Pending' || doc.status === 'Processing') && activeTab === 'active' && (
-                        <Button variant="outline" size="sm" onClick={() => handleReadyForPickup(doc)} disabled={sendingId === doc.id}>
-                            {sendingId === doc.id ? (
-                                <ArrowUpDown className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Mail className="mr-2 h-4 w-4" />
-                            )}
-                            Ready for Pickup
-                        </Button>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {(doc.status === 'Pending' || doc.status === 'Processing') && activeTab === 'active' && (
+                            <Button variant="outline" size="sm" onClick={() => handleReadyForPickup(doc)} disabled={sendingId === doc.id}>
+                                {sendingId === doc.id ? (
+                                    <ArrowUpDown className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Mail className="mr-2 h-4 w-4" />
+                                )}
+                                Ready for Pickup
+                            </Button>
+                        )}
+                        {activeTab === 'active' && (doc.status === 'Ready for Pickup' || doc.status === 'Completed' || doc.status === 'Cancelled') && (
+                            <Button variant="ghost" size="sm" onClick={() => handleArchiveDocument(doc.id)}>
+                                <Archive className="mr-2 h-4 w-4" />
+                                Archive
+                            </Button>
+                        )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
