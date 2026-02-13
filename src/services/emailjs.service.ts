@@ -1,3 +1,4 @@
+
 import emailjs from '@emailjs/browser';
 
 const EMAILJS_CONFIG = {
@@ -15,9 +16,7 @@ interface PickupNotificationParams {
     pickup_date: string;
     pickup_time: string;
     year: number;
-    office_name: string;
-    office_address: string;
-    requirements: string;
+    reply_to: string;
 }
 
 const sendPickupNotification = async (params: PickupNotificationParams): Promise<{ success: boolean; response?: any }> => {

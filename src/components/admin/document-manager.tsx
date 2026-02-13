@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -88,9 +89,7 @@ export function DocumentManager() {
         pickup_date: schedule.formattedDate,
         pickup_time: schedule.formattedTime,
         year: new Date().getFullYear(),
-        office_name: document.office || 'Bulan Municipal Hall',
-        office_address: 'Bulan Municipal Hall, MVGG+X4H, Bulan - Magallanes Rd, Bulan, 4706 Sorsogon',
-        requirements: document.requirements || 'Valid ID'
+        reply_to: 'lingap.bulan.sor@gmail.com'
       });
 
       await updateDoc(docRef, {
