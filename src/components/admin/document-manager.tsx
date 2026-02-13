@@ -39,6 +39,7 @@ interface DocumentRequest {
   service?: string;
   pickupDate?: string;
   pickupTime?: string;
+  requirements?: string;
 }
 
 export function DocumentManager() {
@@ -57,6 +58,7 @@ export function DocumentManager() {
     email: '',
     pickupDate: '',
     pickupTime: '',
+    requirements: '',
   });
   const [isSubmittingNewDoc, setIsSubmittingNewDoc] = useState(false);
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function DocumentManager() {
           });
           toast({ title: 'Document Added', description: `Tracked document for ${newDoc.name} has been created.` });
           setIsAddDialogOpen(false);
-          setNewDoc({ referenceNumber: '', name: '', email: '', pickupDate: '', pickupTime: '' });
+          setNewDoc({ referenceNumber: '', name: '', email: '', pickupDate: '', pickupTime: '', requirements: '' });
       } catch (error: any) {
           console.error("Error adding document:", error);
           toast({ variant: 'destructive', title: 'Failed to Add Document', description: error.message });
@@ -118,7 +120,7 @@ export function DocumentManager() {
               office: docRecord.office || 'Municipal Office',
               service: docRecord.service || 'Document Request',
               slot: pickupSlot,
-              requirements: 'Valid ID',
+              requirements: docRecord.requirements || 'Valid ID, Authorization Letter (if applicable)',
               year: new Date().getFullYear().toString()
           };
 
@@ -130,7 +132,7 @@ export function DocumentManager() {
           toast({ title: 'Notification Sent', description: `Email sent to ${docRecord.name} for pickup.` });
       } catch (error: any) {
           console.error("EmailJS/Firestore Error:", error);
-          toast({ variant: 'destructive', title: 'Action Failed', description: error.message || 'Could not send email or update status.' });
+          toast({ variant: 'destructive', title: 'Action Failed', description: error.text || error.message || 'Could not send email or update status.' });
       } finally {
           setSendingEmailId(null);
       }
@@ -286,6 +288,10 @@ export function DocumentManager() {
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="pickup-time" className="text-right">Pickup Time</Label>
                         <Input id="pickup-time" type="time" value={newDoc.pickupTime} onChange={(e) => setNewDoc({...newDoc, pickupTime: e.target.value})} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="requirements" className="text-right">Requirements</Label>
+                        <Input id="requirements" value={newDoc.requirements} onChange={(e) => setNewDoc({...newDoc, requirements: e.target.value})} className="col-span-3" placeholder="e.g. Valid ID"/>
                     </div>
                 </div>
                 <DialogFooter>

@@ -32,7 +32,8 @@ const sendPickupNotification = async (params: PickupNotificationParams): Promise
         return { success: true, response };
     } catch (error: any) {
         console.error('EmailJS Error:', error);
-        return { success: false, response: error };
+        // Re-throwing the error so the calling component can handle it and show a toast.
+        throw error;
     }
 };
 
