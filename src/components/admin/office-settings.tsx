@@ -247,7 +247,6 @@ export function OfficeSettings() {
     if (isLoading) {
         return (
             <div className="space-y-4">
-                <h2 className="text-2xl font-bold font-headline">Office Appointment Settings</h2>
                 <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin" /></div>
             </div>
         )
@@ -255,12 +254,9 @@ export function OfficeSettings() {
     
     return (
         <div className="space-y-8">
-            <div>
-                <h2 className="text-2xl font-bold font-headline">Office Appointment Settings</h2>
-                <CardDescription className="mt-1">
-                    Control daily appointment limits, slot durations, and non-working days for each office.
-                </CardDescription>
-            </div>
+            <CardDescription>
+                Control daily appointment limits, slot durations, and non-working days for each office.
+            </CardDescription>
             <div className="grid gap-8">
                 {governmentOffices.map(office => (
                     <OfficeSettingManager 

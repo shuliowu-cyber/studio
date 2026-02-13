@@ -116,8 +116,7 @@ export function AppointmentManager() {
         <div>
             <Tabs value={activeAppointmentTab} onValueChange={setActiveAppointmentTab} defaultValue="pending">
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-2xl font-bold font-headline">Live Appointment Submissions</h2>
+                    <div className="flex items-center justify-end">
                         <TabsList>
                             <TabsTrigger value="pending">Pending</TabsTrigger>
                             <TabsTrigger value="confirmed">Confirmed</TabsTrigger>

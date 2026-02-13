@@ -282,7 +282,6 @@ export function DocumentManager() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-bold font-headline">Document Management</h2>
       <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
               <Button variant={activeTab === 'active' ? 'secondary' : 'ghost'} size="sm" onClick={() => setActiveTab('active')}>Active</Button>
