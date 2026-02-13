@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -331,27 +330,6 @@ export function DocumentManager() {
             </div>
           ))
         )}
-      </div>
-
-      <div className="px-6 py-3 bg-gray-50 border-t border-gray-200">
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-4">
-            <span className="text-gray-600">📧 Email Service:</span>
-            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
-              service_js7pmtm
-            </span>
-            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
-              template_tpbn3u5
-            </span>
-            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
-              fQVzAAvVR_64xx7Sg
-            </span>
-          </div>
-          <span className="text-green-600 flex items-center gap-1">
-            <span className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></span>
-            Auto-email enabled on "Ready for Pickup"
-          </span>
-        </div>
       </div>
     </div>
   );
