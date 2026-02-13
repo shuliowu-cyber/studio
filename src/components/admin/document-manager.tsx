@@ -156,7 +156,6 @@ export function DocumentManager() {
 
   return (
     <div className="space-y-6">
-        <CredentialsBanner />
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className="space-y-6">
                 <DocumentManagementPanel tab={currentTab} setTab={setCurrentTab} loading={loading} documents={filteredDocuments} onReadyClick={handleReadyForPickup} />
@@ -169,15 +168,6 @@ export function DocumentManager() {
 }
 
 // Sub-components
-const CredentialsBanner = () => (
-    <div className="bg-amber-100 border-2 border-amber-400 rounded-full p-4 flex justify-between items-center flex-wrap gap-4 text-amber-800 text-sm">
-        <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono font-semibold"><FontAwesomeIcon icon={faKey} /> <strong>Public Key:</strong> fQVzAAvVR_64xx7Sg</div>
-        <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono font-semibold"><FontAwesomeIcon icon={faServer} /> <strong>Service ID:</strong> service_js7pmtm</div>
-        <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono font-semibold"><FontAwesomeIcon icon={faFileAlt} /> <strong>Template ID:</strong> template_tpbn3u5</div>
-        <span className="bg-green-700 text-white px-4 py-1 rounded-full text-xs font-semibold flex items-center gap-2"><FontAwesomeIcon icon={faBolt} /> ONE-CLICK ACTIVE</span>
-    </div>
-);
-
 const DocumentManagementPanel = ({ tab, setTab, loading, documents, onReadyClick }: any) => (
     <div className="bg-white rounded-3xl shadow-lg p-6 border border-blue-100">
         <div className="flex justify-between items-center mb-6">
