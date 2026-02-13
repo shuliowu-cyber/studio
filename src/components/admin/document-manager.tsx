@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
     faBolt, faCheckCircle, faFolderOpen, faArchive, 
-    faSpinner, faHistory, faEye, faKey, faServer, faFileAlt, faInfoCircle, faExclamationCircle 
+    faSpinner, faEye
 } from '@fortawesome/free-solid-svg-icons';
 import { cn } from '@/lib/utils';
 
@@ -26,20 +26,12 @@ interface DocumentRequest {
   isArchived: boolean;
 }
 
-interface LogEntry {
-  status: 'success' | 'error' | 'info';
-  message: string;
-  details?: string;
-  timestamp: string;
-}
-
 // Main Component
 export function DocumentManager() {
   const { firestore: db } = useFirebase();
   const [documents, setDocuments] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTab, setCurrentTab] = useState<'active' | 'archived'>('active');
-  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [emailPreviewHtml, setEmailPreviewHtml] = useState('');
   
   const sentEmailIds = useRef<Set<string>>(new Set());
@@ -54,7 +46,6 @@ export function DocumentManager() {
             
             if (snap.empty) {
                 console.log("Seeding mock documents...");
-                addLog('info', '📄 Mock documents loaded for one-click demo');
                 const mockDocs = [
                     { name: 'Marjoery Rose Ardin', email: 'jardinmarjoeryrose@gmail.com', referenceNumber: 'DOC-2026-001', office: 'Municipal Civil Registrar Office', service: 'Birth Certificate', status: 'Ready for Pickup', requirements: 'Valid ID, Affidavit of Delay', createdAt: Timestamp.now(), isArchived: false },
                     { name: 'Giovannie Gino', email: 'giovanniegino@gmail.com', referenceNumber: 'DOC-2026-002', office: 'Municipal Health Office', service: 'Medical Certificate', status: 'Ready for Pickup', requirements: 'Valid ID', createdAt: Timestamp.now(), isArchived: false },
@@ -66,7 +57,6 @@ export function DocumentManager() {
             }
         } catch (error) {
             console.error('❌ Error seeding mock data:', error);
-            addLog('error', 'Error seeding mock documents', (error as Error).message);
         }
     };
     seedMockDocuments();
@@ -84,7 +74,6 @@ export function DocumentManager() {
       setLoading(false);
     }, (error) => {
       console.error("Firestore error:", error);
-      addLog('error', 'Firestore connection error', error.message);
       setLoading(false);
     });
 
@@ -98,16 +87,10 @@ export function DocumentManager() {
           citizen_name: 'Marjoery Rose Ardin', reference_number: 'DOC-2026-001', office: 'Municipal Civil Registrar Office',
           service: 'Birth Certificate', slot: initialPickupTime, requirements: 'Valid ID, Affidavit of Delay'
       }));
-       if (logs.length === 0) {
-           addLog('info', '⚡ ONE-CLICK SYSTEM READY', 'Click any "ONE-CLICK SEND" button');
-       }
+       toast.success('⚡ ONE-CLICK SYSTEM READY');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const addLog = (status: 'success' | 'error' | 'info', message: string, details = '') => {
-    const newLog: LogEntry = { status, message, details, timestamp: new Date().toLocaleTimeString() };
-    setLogs(prev => [newLog, ...prev.slice(0, 7)]);
-  };
   
   const handleReadyForPickup = async (docRecord: DocumentRequest, buttonElement: HTMLButtonElement) => {
       if (!db || sentEmailIds.current.has(docRecord.id)) return;
@@ -125,10 +108,8 @@ export function DocumentManager() {
               year: new Date().getFullYear().toString()
           };
 
-          addLog('info', `Sending to ${docRecord.email}...`, `Ref: ${docRecord.referenceNumber}`);
           const response = await emailJSService.sendPickupNotification(templateParams);
 
-          addLog('success', `📧 ONE-CLICK: Email sent to ${docRecord.email}`, `Doc: ${docRecord.referenceNumber}`);
           toast.success(`✅ Pickup notification sent to ${docRecord.email}`);
           setEmailPreviewHtml(renderPickupEmailPreview(templateParams));
 
@@ -139,7 +120,6 @@ export function DocumentManager() {
           await updateDoc(docRef, { isArchived: true, 'pickupDetails.sentAt': serverTimestamp() });
 
       } catch (error: any) {
-          addLog('error', `❌ ONE-CLICK FAILED: ${docRecord.email}`, `Error: ${error.text || error.message || 'Unknown'}`);
           toast.error(`❌ Failed to send: ${error.message || 'Check console'}`);
           buttonElement.disabled = false;
           buttonElement.innerHTML = '<i class="fas fa-bolt"></i> ONE-CLICK SEND';
@@ -155,14 +135,9 @@ export function DocumentManager() {
   }, [documents, currentTab]);
 
   return (
-    <div className="space-y-6">
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="space-y-6">
-                <DocumentManagementPanel tab={currentTab} setTab={setCurrentTab} loading={loading} documents={filteredDocuments} onReadyClick={handleReadyForPickup} />
-                <EmailLogPanel logs={logs} />
-            </div>
-            <EmailPreviewPanel html={emailPreviewHtml} />
-        </div>
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <DocumentManagementPanel tab={currentTab} setTab={setCurrentTab} loading={loading} documents={filteredDocuments} onReadyClick={handleReadyForPickup} />
+      <EmailPreviewPanel html={emailPreviewHtml} />
     </div>
   );
 }
@@ -208,21 +183,6 @@ const DocumentTable = ({ documents, onReadyClick, tab }: any) => {
         </div>
     );
 };
-
-const EmailLogPanel = ({ logs }: { logs: LogEntry[] }) => (
-    <div className="bg-gray-900 text-white rounded-3xl p-6 border-none">
-        <div className="flex items-center gap-3 mb-4"><span className="bg-green-100 text-green-800 px-4 py-1 rounded-full font-bold text-sm"><FontAwesomeIcon icon={faHistory} className="mr-2"/> ONE-CLICK EMAIL LOG</span><span className="text-blue-200 text-sm">Real-time — citizen receives email immediately</span></div>
-        <div className="bg-gray-950 text-blue-200 rounded-xl p-4 font-mono text-xs border-l-4 border-blue-400 h-64 overflow-y-auto space-y-3">
-            {logs.map((log, i) => (
-               <div key={i} className="pb-3 border-b border-gray-800">
-                   <div className="flex justify-between"><span className="text-amber-300">[{log.timestamp}]</span><span className={cn('font-bold', {'text-green-300': log.status === 'success', 'text-red-300': log.status === 'error', 'text-blue-300': log.status === 'info'})}><FontAwesomeIcon icon={log.status === 'success' ? faCheckCircle : log.status === 'error' ? faExclamationCircle : faInfoCircle} className="mr-2"/>{log.status.toUpperCase()}</span></div>
-                   <div className="mt-1 text-blue-200">{log.message}</div>
-                   {log.details && <div className="mt-1 text-xs text-blue-300/70 break-all">{log.details}</div>}
-               </div>
-            ))}
-        </div>
-    </div>
-);
 
 const EmailPreviewPanel = ({ html }: { html: string }) => (
     <div className="bg-white rounded-3xl shadow-lg p-6 border border-blue-100">
