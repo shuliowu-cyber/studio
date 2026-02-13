@@ -194,7 +194,17 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor={`quota-${office.id}`} className="text-xs">Daily Quota</Label>
-                        <Input id={`quota-${office.id}`} type="number" value={dailyQuota} onChange={(e) => setDailyQuota(Number(e.target.value))} placeholder="e.g., 25" className="h-9"/>
+                        <Select value={String(dailyQuota)} onValueChange={(val) => setDailyQuota(Number(val))}>
+                            <SelectTrigger id={`quota-${office.id}`} className="h-9">
+                                <SelectValue placeholder="Select quota" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="30">30</SelectItem>
+                                <SelectItem value="40">40</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor={`interval-${office.id}`} className="text-xs">Interval (minutes)</Label>
