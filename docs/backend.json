@@ -271,6 +271,32 @@
         "isArchived": {
             "type": "boolean",
             "description": "Flag to indicate if the document is archived."
+        },
+        "documentStatus": {
+          "type": "object",
+          "description": "Detailed status object for document pickup.",
+          "properties": {
+            "isProcessing": {"type": "boolean"},
+            "isReadyForPickup": {"type": "boolean"},
+            "isPickedUp": {"type": "boolean"},
+            "pickupSchedule": {
+              "type": "object",
+              "properties": {
+                "date": {"type": "string", "format": "date-time"},
+                "timeSlot": {"type": "string"},
+                "formattedDate": {"type": "string"},
+                "formattedTime": {"type": "string"}
+              }
+            },
+            "emailSent": {"type": "boolean"},
+            "emailSentAt": {"type": "string", "format": "date-time"},
+            "emailResponse": {"type": "string"}
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the document was last updated."
         }
       },
       "required": [
@@ -335,6 +361,28 @@
         "dailyQuota",
         "slotInterval"
       ]
+    },
+    "NotificationLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification Log",
+      "description": "Logs all outgoing notifications sent from the system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "appointmentId": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "type": { "type": "string" },
+        "method": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "templateId": { "type": "string" },
+        "recipient": { "type": "string", "format": "email" },
+        "citizenName": { "type": "string" },
+        "status": { "type": "string" },
+        "pickupDate": { "type": "string" },
+        "pickupTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "method", "recipient", "status", "createdAt"]
     }
   },
   "auth": {
@@ -521,6 +569,22 @@
             {
               "name": "officeId",
               "description": "The unique identifier for the office."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/notificationLogs/{logId}",
+        "definition": {
+          "entityName": "NotificationLog",
+          "schema": {
+            "$ref": "#/backend/entities/NotificationLog"
+          },
+          "description": "Stores logs of all outgoing notifications (e.g., emails). Writable by admin functions.",
+          "params": [
+            {
+              "name": "logId",
+              "description": "The unique identifier for the log entry."
             }
           ]
         }

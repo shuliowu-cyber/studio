@@ -1,332 +1,359 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, Search, Check, Loader2, Plus, Mail, Archive } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
-import { collection, doc, orderBy, query, updateDoc, setDoc } from "firebase/firestore";
-import { useCollection, useFirebase, useMemoFirebase } from "@/firebase";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Label } from "@/components/ui/label";
-import emailjs from '@emailjs/browser';
-import { format } from "date-fns";
+import React, { useState, useEffect } from 'react';
+import { useFirebase } from '@/firebase';
+import { collection, query, updateDoc, doc, addDoc, onSnapshot, orderBy } from 'firebase/firestore';
+import { emailJSService } from '@/services/emailjs.service';
+import { pickupScheduler } from '@/services/pickup-scheduler.service';
+import { toast } from 'react-hot-toast';
+import { format } from 'date-fns';
 
-
-type TrackedDocument = {
-    id: string;
-    documentNumber: string;
-    name: string;
-    email: string;
-    status: "Pending" | "Ready for Pickup" | "Completed";
-    isArchived: boolean;
-    createdAt: any;
-    office?: string;
-    service?: string;
-    requirements?: string;
-};
+interface DocumentRequest {
+  id: string;
+  documentNumber: string;
+  name: string;
+  email: string;
+  contactNumber?: string;
+  office?: string;
+  service?: string;
+  status: 'Pending' | 'Processing' | 'Ready for Pickup' | 'Completed' | 'Cancelled';
+  createdAt: { toDate: () => Date };
+  isArchived: boolean;
+  documentStatus?: any;
+  requirements?: string;
+}
 
 export function DocumentManager() {
-    const { toast } = useToast();
-    const { firestore } = useFirebase();
-    const [searchTerm, setSearchTerm] = useState("");
-    const [activeTab, setActiveTab] = useState("active");
-    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-    const [newDocData, setNewDocData] = useState({ documentNumber: '', name: '', email: '' });
-    const [isCreating, setIsCreating] = useState(false);
-    const [sendingEmailForId, setSendingEmailForId] = useState<string | null>(null);
+  const { firestore: db } = useFirebase();
+  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [documents, setDocuments] = useState<DocumentRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
-    const docsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'documents'), orderBy('createdAt', 'desc'));
-    }, [firestore]);
+  useEffect(() => {
+    if (!db) return;
+    setLoading(true);
 
-    const { data: records, isLoading: isRecordsLoading } = useCollection<TrackedDocument>(docsQuery);
+    const q = query(collection(db, 'documents'), orderBy('createdAt', 'desc'));
 
-    const handleCreateDocument = async () => {
-        if (!firestore) return;
-        if (!newDocData.documentNumber || !newDocData.name || !newDocData.email) {
-            toast({
-                variant: 'destructive',
-                title: 'Missing Information',
-                description: 'Please fill out all fields.',
-            });
-            return;
-        }
-        setIsCreating(true);
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const docs = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as DocumentRequest[];
+      setDocuments(docs);
+      setLoading(false);
+    }, (error) => {
+      console.error('Error fetching documents:', error);
+      toast.error('Failed to fetch documents.');
+      setLoading(false);
+    });
 
-        try {
-            const docId = newDocData.documentNumber.toUpperCase();
-            const docRef = doc(firestore, "documents", docId);
-            await setDoc(docRef, {
-                ...newDocData,
-                documentNumber: docId,
-                status: 'Pending',
-                isArchived: false,
-                createdAt: new Date(),
-                updates: [{ date: new Date(), description: 'Document tracking initiated.' }]
-            });
-            toast({ title: 'Document Added', description: `Tracking for ${docId} has started.` });
-            setIsAddDialogOpen(false);
-            setNewDocData({ documentNumber: '', name: '', email: '' });
-        } catch (err: any) {
-            console.error(err);
-            toast({ variant: 'destructive', title: 'Creation failed', description: err.message });
-        } finally {
-            setIsCreating(false);
-        }
-    };
+    return () => unsubscribe();
+  }, [db]);
+
+  const handleReadyForPickup = async (document: DocumentRequest) => {
+    if (!db) return;
+    setSendingId(document.id);
     
-    const handleSetReadyForPickupAndEmail = async (docRecord: TrackedDocument) => {
-        if (!firestore || sendingEmailForId === docRecord.id) return;
+    try {
+      toast.loading(`Processing ${document.documentNumber}...`, { id: 'ready' });
+      
+      const schedule = await pickupScheduler.generateNextAvailableSlot('lingap-main-office', undefined, undefined);
 
-        setSendingEmailForId(docRecord.id);
+      const docRef = doc(db, 'documents', document.id);
+      await updateDoc(docRef, {
+        status: 'Ready for Pickup',
+        documentStatus: {
+          isProcessing: false,
+          isReadyForPickup: true,
+          isPickedUp: false,
+          pickupSchedule: {
+            date: schedule.date,
+            timeSlot: schedule.timeSlot,
+            formattedDate: schedule.formattedDate,
+            formattedTime: schedule.formattedTime
+          },
+          emailSent: false,
+          emailMethod: 'emailjs'
+        },
+        updatedAt: new Date()
+      });
 
-        const emailjsServiceId = 'service_js7pmtm';
-        const emailjsTemplateId = 'template_tpbn3u5';
-        const emailjsPublicKey = 'fQVzAAvVR_64xx7Sg';
-        const pickupDateTime = format(new Date(), 'PPP p');
+      const emailResult = await emailJSService.sendPickupNotification({
+        to_email: document.email,
+        citizen_name: document.name,
+        document_number: document.documentNumber,
+        pickup_date: schedule.formattedDate,
+        pickup_time: schedule.formattedTime,
+        year: new Date().getFullYear(),
+        office_name: document.office || 'Bulan Municipal Hall',
+        office_address: 'Bulan Municipal Hall, MVGG+X4H, Bulan - Magallanes Rd, Bulan, 4706 Sorsogon',
+        requirements: document.requirements || 'Valid ID'
+      });
 
-        try {
-            emailjs.init(emailjsPublicKey);
+      await updateDoc(docRef, {
+        'documentStatus.emailSent': emailResult.success,
+        'documentStatus.emailSentAt': emailResult.success ? new Date() : null,
+        'documentStatus.emailResponse': emailResult.response ? JSON.stringify(emailResult.response) : null
+      });
 
-            const templateParams = {
-                to_email: docRecord.email,
-                citizen_name: docRecord.name,
-                reference_number: docRecord.documentNumber,
-                office: docRecord.office || 'Municipal Office',
-                service: docRecord.service || 'Document Processing',
-                slot: pickupDateTime,
-                requirements: docRecord.requirements || 'Valid ID',
-                year: new Date().getFullYear().toString()
-            };
+      await logNotification(document, schedule, emailResult.success);
 
-            await emailjs.send(emailjsServiceId, emailjsTemplateId, templateParams);
-            
-            const docRef = doc(firestore, "documents", docRecord.id);
-            await updateDoc(docRef, {
-                status: "Ready for Pickup",
-            });
-
-            toast({ title: `Status updated to Ready for Pickup`, description: `Email notification sent to ${docRecord.email}.` });
-
-        } catch (error: any) {
-            console.error("Failed to set status and send email:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Action Failed',
-                description: error.text || error.message || 'Could not update status or send email.',
-            });
-        } finally {
-            setSendingEmailForId(null);
-        }
-    };
-
-    const handleArchive = (docId: string) => {
-        if (!firestore) return;
-        const docRef = doc(firestore, "documents", docId);
-        
-        updateDoc(docRef, {
-            isArchived: true
-        }).then(() => {
-            toast({ title: 'Document Archived' });
-        }).catch(err => {
-            console.error(err);
-            toast({ variant: 'destructive', title: 'Archive failed', description: err.message });
-        });
-    };
-
-    const filteredRecords = (records || []).filter(record => 
-        record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        record.documentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        record.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
-    const renderTable = (tab: 'active' | 'archived') => {
-        const tableRecords = filteredRecords.filter(r => {
-            return tab === 'active' ? !r.isArchived : r.isArchived;
-        });
-        
-        return (
-            <Card>
-                <CardContent className="pt-0">
-                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[150px]">
-                                    <Button variant="ghost">Document # <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-                                </TableHead>
-                                <TableHead className="w-[200px]">
-                                    <Button variant="ghost">Citizen Name <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-                                </TableHead>
-                                <TableHead className="w-[200px]">
-                                    <Button variant="ghost">Email <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-                                </TableHead>
-                                <TableHead>
-                                     <Button variant="ghost">Office / Service <ArrowUpDown className="ml-2 h-4 w-4" /></Button>
-                                </TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                             {isRecordsLoading ? (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24">
-                                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                                    </TableCell>
-                                </TableRow>
-                            ) : tableRecords.length > 0 ? tableRecords.map(record => (
-                                <TableRow key={record.id}>
-                                    <TableCell className="font-medium">{record.documentNumber}</TableCell>
-                                    <TableCell>{record.name}</TableCell>
-                                    <TableCell>{record.email}</TableCell>
-                                    <TableCell>
-                                        <div className="font-medium">{record.office || 'N/A'}</div>
-                                        <div className="text-sm text-muted-foreground">{record.service || 'N/A'}</div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge 
-                                            className={cn({
-                                                'bg-yellow-100 text-yellow-800 border-yellow-200': record.status === 'Pending',
-                                                'bg-green-100 text-green-800 border-green-200': record.status === 'Ready for Pickup',
-                                                'bg-slate-100 text-slate-800 border-slate-200': record.status === 'Completed',
-                                                'bg-gray-100 text-gray-800 border-gray-200': record.isArchived,
-                                            })}
-                                            variant="outline"
-                                        >
-                                            {record.isArchived ? 'Archived' : record.status}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right space-x-2">
-                                        {!record.isArchived && record.status === 'Pending' && (
-                                             <Button 
-                                                variant="default"
-                                                className="bg-green-600 hover:bg-green-700" 
-                                                size="sm" 
-                                                onClick={() => handleSetReadyForPickupAndEmail(record)}
-                                                disabled={sendingEmailForId === record.id}
-                                            >
-                                                {sendingEmailForId === record.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Mail className="mr-2 h-4 w-4"/>}
-                                                Ready for Pickup
-                                            </Button>
-                                        )}
-                                        {!record.isArchived && (
-                                            <Button variant="outline" size="sm" onClick={() => handleArchive(record.id)}>
-                                                <Archive className="mr-2 h-4 w-4"/>
-                                                Archive
-                                            </Button>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            )) : (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="text-center h-24">No documents in this tab.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+      if (emailResult.success) {
+        toast.success(
+          <div>
+            <div className="font-bold text-green-700">✅ Document Ready for Pickup!</div>
+            <div className="text-sm">Email sent to: {document.email}</div>
+            <div className="text-xs mt-1 font-mono text-gray-600">
+              Ref: {document.documentNumber} | template_tpbn3u5
+            </div>
+          </div>,
+          { id: 'ready', duration: 6000 }
         );
-    }
-    
-    return (
+      } else {
+        toast.error(
+          <div>
+            <div className="font-bold text-red-700">⚠️ Document marked Ready but email failed</div>
+            <div className="text-sm">Please check EmailJS credentials.</div>
+            <div className="text-xs mt-1">Ref: {document.documentNumber}</div>
+          </div>,
+          { id: 'ready', duration: 6000 }
+        );
+      }
+    } catch (error: any) {
+      console.error('Error marking as ready:', error);
+      toast.error(
         <div>
-            <h2 className="text-2xl font-bold font-headline mb-4">Document Management</h2>
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <div className="flex justify-between items-center mb-4">
-                    <TabsList>
-                        <TabsTrigger value="active">Active</TabsTrigger>
-                        <TabsTrigger value="archived">Archived</TabsTrigger>
-                    </TabsList>
-                    <div className="flex items-center gap-2">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="Search records..." 
-                                className="pl-10 w-64"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                            <DialogTrigger asChild>
-                                <Button>
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Add Document
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Add New Document Record</DialogTitle>
-                                    <DialogDescription>
-                                       Manually create a new document to be tracked.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4 py-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="doc-number">Document Number</Label>
-                                        <Input
-                                            id="doc-number"
-                                            placeholder="e.g., T-12345"
-                                            value={newDocData.documentNumber}
-                                            onChange={(e) => setNewDocData({ ...newDocData, documentNumber: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="name">Full Name</Label>
-                                        <Input
-                                            id="name"
-                                            placeholder="e.g., Juan Dela Cruz"
-                                            value={newDocData.name}
-                                            onChange={(e) => setNewDocData({ ...newDocData, name: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="email">Contact Email</Label>
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            placeholder="juan.cruz@example.com"
-                                            value={newDocData.email}
-                                            onChange={(e) => setNewDocData({ ...newDocData, email: e.target.value })}
-                                        />
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <Button
-                                        onClick={() => setIsAddDialogOpen(false)}
-                                        variant="outline"
-                                        disabled={isCreating}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button onClick={handleCreateDocument} disabled={isCreating}>
-                                        {isCreating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                                        {isCreating ? 'Adding...' : 'Add Document'}
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </div>
-                <TabsContent value="active">{renderTable('active')}</TabsContent>
-                <TabsContent value="archived">{renderTable('archived')}</TabsContent>
-            </Tabs>
+          <div className="font-bold">❌ Failed to process</div>
+          <div className="text-sm">{error.message}</div>
+        </div>,
+        { id: 'ready' }
+      );
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const logNotification = async (document: DocumentRequest, schedule: any, success: boolean) => {
+    if (!db) return;
+    try {
+      await addDoc(collection(db, 'notificationLogs'), {
+        appointmentId: document.id,
+        referenceNumber: document.documentNumber,
+        type: 'email_ready_for_pickup',
+        method: 'emailjs',
+        serviceId: 'service_js7pmtm',
+        templateId: 'template_tpbn3u5',
+        recipient: document.email,
+        citizenName: document.name,
+        status: success ? 'sent' : 'failed',
+        pickupDate: schedule.formattedDate,
+        pickupTime: schedule.formattedTime,
+        createdAt: new Date()
+      });
+    } catch (error) {
+      console.error('Error logging notification:', error);
+    }
+  };
+  
+  const filteredDocuments = documents.filter(doc => 
+    (doc.isArchived === (activeTab === 'archived')) &&
+    (searchTerm === '' ||
+      doc.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doc.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doc.documentNumber?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  const getStatusBadge = (status: DocumentRequest['status']) => {
+    switch (status) {
+      case 'Pending':
+        return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">⏳ Pending</span>;
+      case 'Processing':
+        return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">⚙️ Processing</span>;
+      case 'Ready for Pickup':
+        return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">✅ Ready for Pickup</span>;
+      case 'Completed':
+        return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">📋 Completed</span>;
+      case 'Cancelled':
+         return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">❌ Cancelled</span>;
+      default:
+        return <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">{status}</span>;
+    }
+  }
+
+  return (
+    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+      <div className="border-b border-gray-200 px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex gap-4">
+            <button
+              onClick={() => setActiveTab('active')}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                activeTab === 'active'
+                  ? 'bg-[#09435c] text-white'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Active
+            </button>
+            <button
+              onClick={() => setActiveTab('archived')}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                activeTab === 'archived'
+                  ? 'bg-[#09435c] text-white'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Archived
+            </button>
+          </div>
+          
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search by name, email, or ref..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#09435c] focus:border-transparent w-80"
+            />
+            <svg
+              className="absolute left-3 top-2.5 h-5 w-5 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          </div>
         </div>
-    );
+      </div>
+
+      <div className="px-6 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="grid grid-cols-12 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="col-span-4">Email</div>
+          <div className="col-span-2">Document Ref</div>
+          <div className="col-span-2">Office</div>
+          <div className="col-span-2">Status</div>
+          <div className="col-span-2">Actions</div>
+        </div>
+      </div>
+
+      <div className="divide-y divide-gray-200">
+        {loading ? (
+          <div className="px-6 py-8 text-center text-gray-500">
+            Loading documents...
+          </div>
+        ) : filteredDocuments.length === 0 ? (
+          <div className="px-6 py-8 text-center text-gray-500">
+            No documents found
+          </div>
+        ) : (
+          filteredDocuments.map((doc) => (
+            <div key={doc.id} className="px-6 py-4 hover:bg-gray-50 transition-colors">
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <div className="col-span-4">
+                  <div className="flex items-center">
+                    <div className="bg-blue-100 rounded-full p-2 mr-3">
+                      <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{doc.email}</p>
+                      <p className="text-xs text-gray-500">{doc.name}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-span-2">
+                  <p className="text-sm font-mono font-medium text-gray-900">{doc.documentNumber}</p>
+                  <p className="text-xs text-gray-500">{doc.createdAt ? format(doc.createdAt.toDate(), 'P') : ''}</p>
+                </div>
+
+                <div className="col-span-2">
+                  <p className="text-sm text-gray-900">{doc.office}</p>
+                  <p className="text-xs text-gray-500">{doc.service}</p>
+                </div>
+
+                <div className="col-span-2">
+                  {getStatusBadge(doc.status)}
+                </div>
+
+                <div className="col-span-2">
+                  {activeTab === 'active' && (doc.status === 'Pending' || doc.status === 'Processing') ? (
+                    <button
+                      onClick={() => handleReadyForPickup(doc)}
+                      disabled={sendingId === doc.id}
+                      className="bg-[#1f7b4d] hover:bg-[#0f5e38] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:shadow-md"
+                    >
+                      {sendingId === doc.id ? (
+                        <>
+                          <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          <span>Sending...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>📎</span>
+                          <span>Ready for Pickup</span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <span className="text-sm text-gray-400">No actions</span>
+                  )}
+                </div>
+              </div>
+
+              {doc.documentStatus?.emailSent && (
+                <div className="mt-2 ml-12 text-xs text-green-600 flex items-center gap-2">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>
+                    Email sent to {doc.email} • 
+                    {doc.documentStatus?.pickupSchedule?.formattedDate || 'Pickup scheduled'}
+                  </span>
+                  <span className="text-gray-400 font-mono text-[10px]">
+                    template_tpbn3u5
+                  </span>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="px-6 py-3 bg-gray-50 border-t border-gray-200">
+        <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center gap-4">
+            <span className="text-gray-600">📧 Email Service:</span>
+            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
+              service_js7pmtm
+            </span>
+            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
+              template_tpbn3u5
+            </span>
+            <span className="font-mono bg-[#fef3c7] px-2 py-1 rounded text-[#92400e]">
+              fQVzAAvVR_64xx7Sg
+            </span>
+          </div>
+          <span className="text-green-600 flex items-center gap-1">
+            <span className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></span>
+            Auto-email enabled on "Ready for Pickup"
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 }

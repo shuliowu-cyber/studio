@@ -6,6 +6,7 @@ import Header from '@/components/header';
 import Footer from '@/components/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
+import { Toaster as HotToaster } from 'react-hot-toast';
 
 export const metadata: Metadata = {
   title: 'LINGAP',
@@ -33,6 +34,7 @@ export default function RootLayout({
                 <Footer />
             </div>
             <Toaster />
+            <HotToaster />
             </FirebaseClientProvider>
         </ThemeProvider>
       </body>
