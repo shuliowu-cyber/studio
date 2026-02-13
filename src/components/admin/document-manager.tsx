@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { 
     faBolt, faCheckCircle, faFolderOpen, faArchive, 
-    faSpinner, faEye
+    faSpinner
 } from '@fortawesome/free-solid-svg-icons';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +32,6 @@ export function DocumentManager() {
   const [documents, setDocuments] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentTab, setCurrentTab] = useState<'active' | 'archived'>('active');
-  const [emailPreviewHtml, setEmailPreviewHtml] = useState('');
   
   const sentEmailIds = useRef<Set<string>>(new Set());
 
@@ -80,15 +79,9 @@ export function DocumentManager() {
     return () => unsubscribe();
   }, [db]);
 
-  // Set initial preview and log
+  // Toast on ready
   useEffect(() => {
-      const initialPickupTime = getCurrentFormattedDateTime();
-      setEmailPreviewHtml(renderPickupEmailPreview({
-          citizen_name: 'Marjoery Rose Ardin', reference_number: 'DOC-2026-001', office: 'Municipal Civil Registrar Office',
-          service: 'Birth Certificate', slot: initialPickupTime, requirements: 'Valid ID, Affidavit of Delay'
-      }));
        toast.success('⚡ ONE-CLICK SYSTEM READY');
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   
@@ -111,7 +104,6 @@ export function DocumentManager() {
           const response = await emailJSService.sendPickupNotification(templateParams);
 
           toast.success(`✅ Pickup notification sent to ${docRecord.email}`);
-          setEmailPreviewHtml(renderPickupEmailPreview(templateParams));
 
           buttonElement.innerHTML = '<i class="fas fa-check-circle"></i> ✅ Sent';
           buttonElement.classList.add('sent');
@@ -135,10 +127,7 @@ export function DocumentManager() {
   }, [documents, currentTab]);
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-      <DocumentManagementPanel tab={currentTab} setTab={setCurrentTab} loading={loading} documents={filteredDocuments} onReadyClick={handleReadyForPickup} />
-      <EmailPreviewPanel html={emailPreviewHtml} />
-    </div>
+    <DocumentManagementPanel tab={currentTab} setTab={setCurrentTab} loading={loading} documents={filteredDocuments} onReadyClick={handleReadyForPickup} />
   );
 }
 
@@ -184,36 +173,5 @@ const DocumentTable = ({ documents, onReadyClick, tab }: any) => {
     );
 };
 
-const EmailPreviewPanel = ({ html }: { html: string }) => (
-    <div className="bg-white rounded-3xl shadow-lg p-6 border border-blue-100">
-        <h3 className="flex gap-4 items-center text-blue-900 mb-6"><span className="bg-blue-800 text-white px-4 py-1 rounded-full font-semibold text-sm"><FontAwesomeIcon icon={faEye} /> LIVE EMAIL PREVIEW</span><span className="text-blue-700 text-sm">Updates instantly when you click Send</span></h3>
-        <div className="bg-blue-50 rounded-3xl p-0 border border-blue-200 overflow-hidden"><iframe srcDoc={html} className="w-full h-[720px] border-none" title="Email Preview"/></div>
-    </div>
-);
-
 // Helper functions
 function getCurrentFormattedDateTime() { return new Date().toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); }
-function renderPickupEmailPreview(data: Partial<PickupNotificationParams>) {
-     const year = new Date().getFullYear();
-     return `
-        <style>body{font-family:'Segoe UI',sans-serif;background:#f0f7fc;padding:20px;color:#333}.email-preview-wrapper{background:white;border-radius:24px;overflow:hidden;border:1px solid #e2ecf5}.email-preview-header{background:linear-gradient(145deg,#0a3b5c,#0e4e6e);color:white;padding:28px 32px;text-align:center}.email-preview-content{padding:32px}.badge-confirm{background:#dcfce7;color:#0c5e2e;padding:8px 20px;border-radius:60px;font-weight:700;font-size:14px;display:inline-block;text-transform:uppercase}.detail-card{background:#f0f9ff;border-radius:24px;padding:24px;margin:24px 0;border:1px solid #cde5f0}.detail-row{display:flex;padding:8px 0;border-bottom:1px solid #e2ecf1;align-items:baseline}.detail-label{width:140px;color:#3c6e85;font-weight:600;font-size:14px}.detail-value{font-weight:600;color:#0a3343;font-size:14px}.pickup-note{background:#fff9e0;border-left:8px solid #f1c40f;padding:20px;border-radius:16px;margin:28px 0}.footer{background:#f3fafd;padding:24px;text-align:center;color:#5a7e8c;font-size:13px;border-top:1px solid #d4e2ec}</style>
-        <div class="email-preview-wrapper">
-            <div class="email-preview-header"><h1 style="margin:0;font-size:28px">LINGAP</h1><p style="margin:8px 0 0;opacity:.9;font-size:16px">Document Tracking System</p></div>
-            <div class="email-preview-content">
-                <div style="text-align:center;margin-bottom:16px"><span class="badge-confirm">✅ READY FOR PICKUP</span></div>
-                <h2 style="color:#0a3b5c;margin-top:0">Hello, ${data.citizen_name || 'Citizen'}!</h2>
-                <p style="font-size:16px;color:#2d4e62">Your document is now <strong style="color:#1f7b4d">ready for pickup</strong>.</p>
-                <div class="detail-card">
-                    <h3 style="margin-top:0;margin-bottom:20px;color:#0a3b5c">📋 Document Details</h3>
-                    <div class="detail-row"><span class="detail-label">Reference #:</span><span class="detail-value">${data.reference_number || 'N/A'}</span></div>
-                    <div class="detail-row"><span class="detail-label">Office:</span><span class="detail-value">${data.office || 'N/A'}</span></div>
-                    <div class="detail-row"><span class="detail-label">Service:</span><span class="detail-value">${data.service || 'N/A'}</span></div>
-                    <div class="detail-row"><span class="detail-label">Pickup Slot:</span><span class="detail-value">${data.slot || 'N/A'}</span></div>
-                    <div class="detail-row" style="border-bottom:none"><span class="detail-label">Requirements:</span><span class="detail-value">${data.requirements || 'N/A'}</span></div>
-                </div>
-                <div class="pickup-note"><strong style="font-size:16px;color:#8a6100">📎 IMPORTANT: Bring Valid ID</strong><p style="margin-top:12px;color:#3d5a63">Please present a valid government-issued ID when claiming your document.</p></div>
-            </div>
-            <div class="footer"><p style="margin:0">This is an automated email from LINGAP.</p><p style="margin:8px 0 0">© ${year} LINGAP · Office of the Municipal Mayor</p></div>
-        </div>
-     `;
-}
