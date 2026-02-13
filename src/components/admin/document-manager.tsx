@@ -310,7 +310,7 @@ export function DocumentManager() {
                     </DialogHeader>
                     <form onSubmit={handleAddDocument} className="space-y-4">
                         <div className="space-y-1">
-                            <Label htmlFor="doc-num">Document Number</Label>
+                            <Label htmlFor="doc-num">Reference #</Label>
                             <Input id="doc-num" value={newDoc.documentNumber} onChange={(e) => setNewDoc({...newDoc, documentNumber: e.target.value.toUpperCase()})} placeholder="e.g., DOC-2024-001" required />
                         </div>
                          <div className="space-y-1">
@@ -348,7 +348,7 @@ export function DocumentManager() {
           <TableHeader>
             <TableRow className="bg-muted/50">
               <TableHead onClick={() => requestSort('documentNumber')}>
-                <div className="flex items-center cursor-pointer">Document # {getSortIcon('documentNumber')}</div>
+                <div className="flex items-center cursor-pointer">Reference # {getSortIcon('documentNumber')}</div>
               </TableHead>
               <TableHead onClick={() => requestSort('name')}>
                 <div className="flex items-center cursor-pointer">Name {getSortIcon('name')}</div>
