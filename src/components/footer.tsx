@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Facebook, Instagram, Linkedin, MapPin, Phone, Mail, HeartHandshake, HelpCircle, FireExtinguisher, HeartPulse, Shield, ShieldAlert } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const XIcon = ({ className }: { className?: string }) => (
@@ -63,60 +63,48 @@ export default function Footer() {
                   <DialogTrigger asChild>
                     <button className="text-sm text-gray-300 hover:text-primary transition-colors">Hotlines</button>
                   </DialogTrigger>
-                  <DialogContent className="bg-background text-foreground sm:max-w-4xl">
+                  <DialogContent className="bg-background text-foreground sm:max-w-lg">
                     <DialogHeader>
-                      <DialogTitle className="text-3xl font-bold tracking-tighter sm:text-4xl font-headline text-center">Emergency Hotlines</DialogTitle>
+                      <DialogTitle className="text-2xl font-bold font-headline text-center">Emergency Hotlines</DialogTitle>
+                      <DialogDescription className="text-center">
+                        For immediate assistance in Bulan. These numbers are for display only.
+                      </DialogDescription>
                     </DialogHeader>
-                    <div className="pt-4">
-                        <p className="max-w-2xl text-muted-foreground md:text-lg text-center mx-auto">
-                        Immediate assistance available 24/7 for emergencies in Bulan.
-                        </p>
-                        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        <Card>
-                            <CardHeader className="items-center">
-                                <HeartPulse className="h-10 w-10 text-primary" />
-                                <CardTitle>Emergency Medical</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-center">
-                                <p className="text-2xl font-bold tracking-tight">(056) 211-1111</p>
-                                <p className="text-sm text-muted-foreground mt-1">Ambulance and medical emergencies</p>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="items-center">
-                                <FireExtinguisher className="h-10 w-10 text-primary" />
-                                <CardTitle>Fire Department</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-center">
-                                <p className="text-2xl font-bold tracking-tight">(056) 211-2222</p>
-                                <p className="text-sm text-muted-foreground mt-1">Fire emergencies and rescue operations</p>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="items-center">
-                                <Shield className="h-10 w-10 text-primary" />
-                                <CardTitle>Police Station</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-center">
-                                <p className="text-2xl font-bold tracking-tight">(056) 211-3333</p>
-                                <p className="text-sm text-muted-foreground mt-1">Police assistance and crime reporting</p>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader className="items-center">
-                                <ShieldAlert className="h-10 w-10 text-primary" />
-                                <CardTitle>MDRRMO</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-center">
-                                <p className="text-2xl font-bold tracking-tight">(056) 211-4444</p>
-                                <p className="text-sm text-muted-foreground mt-1">Disaster response and management</p>
-                            </CardContent>
-                        </Card>
+                    <div className="pt-4 space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
+                            <div className="flex items-center gap-4">
+                                <HeartPulse className="h-8 w-8 text-primary shrink-0" />
+                                <div>
+                                <h4 className="font-semibold">Emergency Medical</h4>
+                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-1111</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <FireExtinguisher className="h-8 w-8 text-primary shrink-0" />
+                                <div>
+                                <h4 className="font-semibold">Fire Department</h4>
+                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-2222</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Shield className="h-8 w-8 text-primary shrink-0" />
+                                <div>
+                                <h4 className="font-semibold">Police Station</h4>
+                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-3333</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <ShieldAlert className="h-8 w-8 text-primary shrink-0" />
+                                <div>
+                                <h4 className="font-semibold">MDRRMO</h4>
+                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-4444</p>
+                                </div>
+                            </div>
                         </div>
-                        <div className="mt-8 text-center">
-                        <p className="text-lg font-semibold">
-                            For nationwide emergencies, call: <a href="tel:911" className="text-primary font-bold hover:underline">911</a>
-                        </p>
+                        <div className="mt-4 text-center border-t pt-4">
+                            <p className="font-semibold">
+                                For nationwide emergencies, call: <span className="text-primary font-bold font-mono text-xl">911</span>
+                            </p>
                         </div>
                     </div>
                   </DialogContent>
