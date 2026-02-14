@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -24,9 +25,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Mail, ArrowUpDown, Loader2 } from 'lucide-react';
+import { Search, Plus, Mail, ArrowUpDown, Loader2, Calendar as CalendarIcon } from 'lucide-react';
 import { governmentOffices } from '@/lib/offices';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
 
 // Data types
 interface DocumentRequest {
@@ -40,6 +44,7 @@ interface DocumentRequest {
   createdAt: Timestamp;
   isArchived: boolean;
   emailSent?: boolean;
+  pickupSlot?: string;
 }
 
 type SortConfig = {
@@ -121,7 +126,7 @@ export function DocumentManager() {
     setSendingEmailId(docRecord.id);
 
     try {
-        const pickupDateTime = new Date().toLocaleString('en-US', {
+        const pickupDateTime = docRecord.pickupSlot || new Date().toLocaleString('en-US', {
             month: 'long', day: 'numeric', year: 'numeric',
             hour: 'numeric', minute: '2-digit', hour12: true,
         });
@@ -297,6 +302,8 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
     const [referenceNumber, setReferenceNumber] = useState('');
     const [office, setOffice] = useState('');
     const [service, setService] = useState('');
+    const [pickupDate, setPickupDate] = useState<Date | undefined>();
+    const [pickupTime, setPickupTime] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     const availableServices = useMemo(() => {
@@ -310,7 +317,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
         }
         setIsSaving(true);
         try {
-            await addDoc(collection(firestore, 'documents'), {
+            const newDoc: any = {
                 name,
                 email,
                 referenceNumber,
@@ -320,7 +327,16 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                 isArchived: false,
                 createdAt: serverTimestamp(),
                 emailSent: false,
-            });
+            };
+
+            if (pickupDate) {
+                const timePart = pickupTime || "any time";
+                const slotString = `${format(pickupDate, 'MMMM d, yyyy')} at ${timePart}`;
+                newDoc.pickupSlot = slotString;
+            }
+
+            await addDoc(collection(firestore, 'documents'), newDoc);
+            
             toast({ title: 'Document Added', description: 'The new tracked document has been saved.' });
             // Reset form and close dialog
             setName('');
@@ -328,6 +344,8 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
             setReferenceNumber('');
             setOffice('');
             setService('');
+            setPickupDate(undefined);
+            setPickupTime('');
             onOpenChange(false);
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Save Failed', description: error.message });
@@ -387,6 +405,41 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                             </Select>
                         </div>
                     )}
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="pickup-date" className="text-right">Pickup Date</Label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "col-span-3 justify-start text-left font-normal",
+                                        !pickupDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {pickupDate ? format(pickupDate, "PPP") : <span>Pick a date (Optional)</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <Calendar
+                                    mode="single"
+                                    selected={pickupDate}
+                                    onSelect={setPickupDate}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="pickup-time" className="text-right">Pickup Time</Label>
+                        <Input 
+                            id="pickup-time" 
+                            value={pickupTime} 
+                            onChange={e => setPickupTime(e.target.value)} 
+                            className="col-span-3"
+                            placeholder="e.g., 10:30 AM (Optional)"
+                        />
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button onClick={handleSave} disabled={isSaving}>
@@ -397,3 +450,4 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
         </Dialog>
     );
 }
+
