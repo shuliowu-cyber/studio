@@ -29,6 +29,7 @@ import { Search, Plus, Mail, ArrowUpDown, Loader2 } from 'lucide-react';
 import { governmentOffices } from '@/lib/offices';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { pickupScheduler } from '@/services/pickup-scheduler.service';
+import { Textarea } from '@/components/ui/textarea';
 
 // Data types
 interface DocumentRequest {
@@ -43,6 +44,7 @@ interface DocumentRequest {
   isArchived: boolean;
   emailSent?: boolean;
   pickupSlot?: string;
+  requirements?: string;
 }
 
 type SortConfig = {
@@ -126,15 +128,20 @@ export function DocumentManager() {
     try {
         let pickupDateTime: string;
 
+        // Use pre-set slot if available, otherwise generate one
         if (docRecord.pickupSlot) {
-            // Use the pre-set pickup slot if it exists
             pickupDateTime = docRecord.pickupSlot;
         } else {
-            // Otherwise, generate the next available business day for pickup
             const schedule = await pickupScheduler.generateNextAvailableSlot(docRecord.office);
             pickupDateTime = `${schedule.formattedDate} during office hours (e.g., ${schedule.timeSlot})`;
         }
         
+        const serviceData = governmentOffices
+            .find(o => o.name === docRecord.office)?.services
+            .find(s => s.name === docRecord.service);
+
+        const requirements = docRecord.requirements || serviceData?.requirements.join(', ') || 'Valid ID';
+
         const templateParams: PickupNotificationParams = {
             to_email: docRecord.email,
             citizen_name: docRecord.name,
@@ -142,15 +149,17 @@ export function DocumentManager() {
             office: docRecord.office,
             service: docRecord.service,
             slot: pickupDateTime,
+            requirements: requirements,
             year: new Date().getFullYear().toString(),
         };
 
         await emailJSService.sendPickupNotification(templateParams);
 
+        // Update doc with the determined pickup slot
         await updateDoc(doc(firestore, 'documents', docRecord.id), {
             status: 'Ready for Pickup',
             emailSent: true,
-            pickupSlot: pickupDateTime,
+            pickupSlot: pickupDateTime, // Save the slot that was actually sent
         });
 
         toast({ title: "Success", description: `Pickup notification sent to ${docRecord.email}.` });
@@ -307,12 +316,27 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
     const [referenceNumber, setReferenceNumber] = useState('');
     const [office, setOffice] = useState('');
     const [service, setService] = useState('');
+    const [requirements, setRequirements] = useState('');
     const [pickupSlot, setPickupSlot] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     const availableServices = useMemo(() => {
         return governmentOffices.find(o => o.name === office)?.services.map(s => s.name) || [];
     }, [office]);
+
+    useEffect(() => {
+        if (office && service) {
+            const serviceData = governmentOffices
+                .find(o => o.name === office)?.services
+                .find(s => s.name === service);
+            if (serviceData) {
+                setRequirements(serviceData.requirements.join(', '));
+            }
+        } else {
+            setRequirements('');
+        }
+    }, [office, service]);
+
 
     const handleSave = async () => {
         if (!firestore || !name || !email || !referenceNumber || !office || !service) {
@@ -331,6 +355,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                 isArchived: false,
                 createdAt: serverTimestamp(),
                 emailSent: false,
+                requirements,
             };
 
             if (pickupSlot) {
@@ -346,6 +371,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
             setReferenceNumber('');
             setOffice('');
             setService('');
+            setRequirements('');
             setPickupSlot('');
             onOpenChange(false);
         } catch (error: any) {
@@ -406,6 +432,18 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                             </Select>
                         </div>
                     )}
+                    <div className="grid grid-cols-4 items-start gap-4">
+                        <Label htmlFor="requirements" className="text-right pt-2">
+                           Requirements
+                        </Label>
+                        <Textarea
+                            id="requirements"
+                            value={requirements}
+                            onChange={(e) => setRequirements(e.target.value)}
+                            className="col-span-3"
+                            placeholder="e.g., Valid ID, Barangay Clearance.&#10;Auto-fills based on service."
+                        />
+                    </div>
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="pickup-slot" className="text-right">Pickup Slot</Label>
                         <Input 
