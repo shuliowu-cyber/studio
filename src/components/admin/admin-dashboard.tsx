@@ -17,7 +17,7 @@ export function AdminDashboard() {
                         Appointments
                     </TabsTrigger>
                     <TabsTrigger value="documents" className="text-sm">
-                        <FileText className="mr-2 h-5 w-5" />
+                        <FileText className="mr-2 h-6 w-6" />
                         Document Management
                     </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
