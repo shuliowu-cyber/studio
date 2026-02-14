@@ -15,13 +15,13 @@ export function AdminDashboard() {
                         <CalendarCheck className="mr-2 h-5 w-5" />
                         Appointments
                     </TabsTrigger>
-                    <TabsTrigger value="documents" className="text-sm">
-                        <FileCog className="mr-2 h-5 w-5" />
-                        Documents
-                    </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
                         <Settings className="mr-2 h-5 w-5" />
                         Settings
+                    </TabsTrigger>
+                    <TabsTrigger value="documents" className="text-sm">
+                        <FileCog className="mr-2 h-5 w-5" />
+                        Document Tracking
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="appointments" className="mt-6">
