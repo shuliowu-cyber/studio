@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppointmentManager } from "./appointment-manager";
 import { DocumentManager } from "./document-manager";
 import { OfficeSettings } from "./office-settings";
-import { CalendarCheck, FileCog, Settings, History } from "lucide-react";
+import { CalendarCheck, FileText, Settings, History } from "lucide-react";
 import { DocumentTracker } from "./document-tracker";
 
 export function AdminDashboard() {
@@ -17,7 +17,7 @@ export function AdminDashboard() {
                         Appointments
                     </TabsTrigger>
                     <TabsTrigger value="documents" className="text-sm">
-                        <FileCog className="mr-2 h-5 w-5" />
+                        <FileText className="mr-2 h-5 w-5" />
                         Document Management
                     </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
