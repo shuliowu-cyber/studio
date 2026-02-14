@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useFirebase } from '@/firebase';
@@ -11,200 +11,389 @@ import {
   orderBy,
   addDoc,
   Timestamp,
-  getDocs,
-  limit,
-  setDoc,
-  where,
+  serverTimestamp,
 } from 'firebase/firestore';
-import { emailJSService } from '@/services/emailjs.service';
 import { useToast } from "@/hooks/use-toast";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheckCircle, faFolderOpen, faArchive, faSpinner, faEnvelope } from '@fortawesome/free-solid-svg-icons';
 import { cn } from '@/lib/utils';
+import { emailJSService, PickupNotificationParams } from '@/services/emailjs.service';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Search, Plus, Mail, ArrowUpDown, Loader2 } from 'lucide-react';
+import { governmentOffices } from '@/lib/offices';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+// Data types
 interface DocumentRequest {
   id: string;
   referenceNumber: string;
   name: string;
   email: string;
-  status: 'Pending' | 'Ready for Pickup' | 'Completed' | 'Cancelled';
+  status: 'Pending' | 'Ready for Pickup' | 'Completed' | 'Archived';
+  office: string;
+  service: string;
   createdAt: Timestamp;
   isArchived: boolean;
-  office?: string;
-  service?: string;
-  requirements?: string;
+  emailSent?: boolean;
 }
 
-const Panel: React.FC<{ children: React.ReactNode; className?: string; style?: React.CSSProperties }> = ({ children, className, style }) => (
-    <div className={cn("bg-white rounded-[28px] shadow-lg p-8 border border-gray-200/80", className)} style={style}>
-        {children}
-    </div>
-);
+type SortConfig = {
+    key: keyof DocumentRequest;
+    direction: 'ascending' | 'descending';
+} | null;
 
+// The main component
 export function DocumentManager() {
-  const { firestore: db } = useFirebase();
+  const { firestore } = useFirebase();
   const { toast } = useToast();
-  
+
   const [documents, setDocuments] = useState<DocumentRequest[]>([]);
-  const [currentTab, setCurrentTab] = useState<'active' | 'archived'>('active');
   const [loading, setLoading] = useState(true);
+  const [currentTab, setCurrentTab] = useState<'active' | 'archived'>('active');
+  const [searchTerm, setSearchTerm] = useState('');
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'createdAt', direction: 'descending' });
 
-  const handleSendEmail = async (docRecord: DocumentRequest) => {
-    setSendingEmailId(docRecord.id);
-
-    const pickupDateTime = new Date().toLocaleString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-    });
-    const templateParams = {
-        to_email: docRecord.email,
-        citizen_name: docRecord.name,
-        reference_number: docRecord.referenceNumber,
-        office: docRecord.office || 'Municipal Office',
-        service: docRecord.service || 'Document Processing',
-        slot: pickupDateTime,
-        requirements: docRecord.requirements || 'Valid ID, Authorization Letter (if applicable)',
-        year: new Date().getFullYear().toString()
-    };
-
-    try {
-        await emailJSService.sendPickupNotification(templateParams);
-        
-        if (db) {
-            await updateDoc(doc(db, 'documents', docRecord.id), {
-                status: 'Completed',
-                isArchived: true,
-            });
-        }
-        
-        toast({ title: "✅ Success", description: `Pickup notification sent to ${docRecord.email}` });
-
-    } catch (error: any) {
-        console.error('EmailJS/Firestore Error:', error);
-        toast({ variant: 'destructive', title: '❌ Failed to send email', description: error.text || error.message || 'Unknown error' });
-        setSendingEmailId(null);
-    }
-  };
-
+  // Firestore real-time listener
   useEffect(() => {
-    if (!db) return;
+    if (!firestore) return;
 
-    const seedMockDocuments = async () => {
-        try {
-            const q = query(collection(db, 'documents'), limit(1));
-            const snap = await getDocs(q);
-            
-            if (snap.empty) {
-                const mockDocs = [
-                    { name: 'Marjoery Rose Ardin', email: 'jardinmarjoeryrose@gmail.com', referenceNumber: 'RE36792', office: 'Municipal Civil Registrar Office', service: 'Birth Certificate', status: 'Ready for Pickup', requirements: 'Valid ID, Affidavit of Delay', createdAt: Timestamp.now(), isArchived: false },
-                    { name: 'Giovannie Gino', email: 'giovanniegino@gmail.com', referenceNumber: 'RE45218', office: 'Municipal Health Office', service: 'Medical Certificate', status: 'Ready for Pickup', requirements: 'Valid ID', createdAt: Timestamp.now(), isArchived: false },
-                    { name: 'Maria Santos', email: 'maria.santos@example.com', referenceNumber: 'RE63827', office: 'Engineering Office', service: 'Building Permit', status: 'Ready for Pickup', requirements: 'Valid ID, Tax Declaration', createdAt: Timestamp.now(), isArchived: false },
-                    { name: 'Juan Dela Cruz', email: 'juan.delacruz@example.com', referenceNumber: 'RE20975', office: 'Mayor\'s Office', service: 'Business Permit', status: 'Ready for Pickup', requirements: 'Valid ID, Barangay Clearance', createdAt: Timestamp.now(), isArchived: false }
-                ];
-                for (const docData of mockDocs) {
-                    await addDoc(collection(db, 'documents'), docData);
-                }
-            }
-        } catch (error) {
-            console.error('❌ Error seeding mock data:', error);
-        }
-    };
-
-    seedMockDocuments();
+    setLoading(true);
+    const q = query(collection(firestore, "documents"), orderBy("createdAt", "desc"));
     
-    const q = query(collection(db, "documents"), orderBy("createdAt", "desc"), limit(50));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as DocumentRequest[];
       setDocuments(docs);
       setLoading(false);
     }, (error) => {
       console.error("Firestore error:", error);
+      toast({ variant: 'destructive', title: 'Error loading documents', description: error.message });
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [db]);
-
-  const filteredDocuments = useMemo(() => {
-    return documents.filter(doc => {
-        if (currentTab === 'active') return doc.status === 'Ready for Pickup' && !doc.isArchived;
-        if (currentTab === 'archived') return doc.isArchived === true || doc.status === 'Completed';
-        return false;
+  }, [firestore, toast]);
+  
+  // Filtering and sorting logic
+  const filteredAndSortedDocuments = useMemo(() => {
+    let filtered = documents.filter(doc => {
+      const matchesTab = currentTab === 'active' ? !doc.isArchived : doc.isArchived;
+      const matchesSearch =
+        searchTerm.trim() === '' ||
+        doc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        doc.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        doc.referenceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesTab && matchesSearch;
     });
-  }, [documents, currentTab]);
+
+    if (sortConfig !== null) {
+      filtered.sort((a, b) => {
+        if (a[sortConfig.key] < b[sortConfig.key]) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (a[sortConfig.key] > b[sortConfig.key]) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [documents, currentTab, searchTerm, sortConfig]);
+
+  const requestSort = (key: keyof DocumentRequest) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+  
+  // Action handlers
+  const handleReadyForPickup = async (docRecord: DocumentRequest) => {
+    if (!firestore) return;
+    setSendingEmailId(docRecord.id);
+
+    try {
+        const pickupDateTime = new Date().toLocaleString('en-US', {
+            month: 'long', day: 'numeric', year: 'numeric',
+            hour: 'numeric', minute: '2-digit', hour12: true,
+        });
+
+        const templateParams: PickupNotificationParams = {
+            to_email: docRecord.email,
+            citizen_name: docRecord.name,
+            reference_number: docRecord.referenceNumber,
+            office: docRecord.office,
+            service: docRecord.service,
+            slot: pickupDateTime,
+            year: new Date().getFullYear().toString(),
+        };
+
+        await emailJSService.sendPickupNotification(templateParams);
+
+        await updateDoc(doc(firestore, 'documents', docRecord.id), {
+            status: 'Ready for Pickup',
+            emailSent: true,
+        });
+
+        toast({ title: "Success", description: `Pickup notification sent to ${docRecord.email}.` });
+
+    } catch (error: any) {
+        console.error('EmailJS/Firestore Error:', error);
+        toast({ variant: 'destructive', title: 'Failed to send email', description: error.text || error.message || 'Unknown error' });
+    } finally {
+        setSendingEmailId(null);
+    }
+  };
+
+  const handleArchive = async (docId: string, archive: boolean) => {
+    if (!firestore) return;
+    try {
+      await updateDoc(doc(firestore, 'documents', docId), {
+        isArchived: archive,
+        status: archive ? 'Archived' : 'Pending', // Or whatever the reverse status should be
+      });
+      toast({ title: `Document ${archive ? 'Archived' : 'Restored'}`, description: 'The document status has been updated.' });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Update Failed', description: error.message });
+    }
+  };
+
+
+  const getSortIcon = (key: keyof DocumentRequest) => {
+    if (!sortConfig || sortConfig.key !== key) {
+        return <ArrowUpDown className="h-4 w-4 ml-2 opacity-30" />;
+    }
+    // Icons can be changed to ArrowUp/ArrowDown if desired
+    return <ArrowUpDown className="h-4 w-4 ml-2 text-primary" />;
+  };
 
   return (
-    <div className="space-y-6">
-        <Panel>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="font-bold text-2xl text-[#0e3f54] flex items-center gap-3"><FontAwesomeIcon icon={faFolderOpen} /> Document Management</h2>
-                <div className="flex gap-3">
-                    <button onClick={() => setCurrentTab('active')} className={cn("px-6 py-2 rounded-full font-semibold border-none transition", currentTab === 'active' ? 'bg-slate-800 text-white' : 'bg-gray-100 hover:bg-gray-200 text-slate-700')}>
-                        <FontAwesomeIcon icon={faCheckCircle} className="mr-2"/>Active
-                    </button>
-                    <button onClick={() => setCurrentTab('archived')} className={cn("px-6 py-2 rounded-full font-semibold border-none transition", currentTab === 'archived' ? 'bg-slate-800 text-white' : 'bg-gray-100 hover:bg-gray-200 text-slate-700')}>
-                        <FontAwesomeIcon icon={faArchive} className="mr-2"/>Archived
-                    </button>
+    <Card>
+      <CardHeader>
+        <CardTitle>Document Management</CardTitle>
+        <CardDescription>Track, manage, and notify citizens about their document requests.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
+            <div className="flex items-center justify-between gap-4 mb-4">
+                <TabsList>
+                    <TabsTrigger value="active">Active</TabsTrigger>
+                    <TabsTrigger value="archived">Archived</TabsTrigger>
+                </TabsList>
+                <div className="flex-1 max-w-sm relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="Search by name, email, or number..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                    />
                 </div>
+                 <AddNewDocDialog isOpen={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
             </div>
-            {loading ? <p className="text-center p-10">Loading documents...</p> : (
-            <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                    <thead>
-                        <tr className="border-b-2 border-gray-200">
-                            <th className="text-left p-3 font-semibold text-gray-600">Reference #</th>
-                            <th className="text-left p-3 font-semibold text-gray-600">Citizen Name</th>
-                            <th className="text-left p-3 font-semibold text-gray-600">Email</th>
-                            <th className="text-left p-3 font-semibold text-gray-600">Office / Service</th>
-                            <th className="text-left p-3 font-semibold text-gray-600">Status</th>
-                            <th className="text-left p-3 font-semibold text-gray-600">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filteredDocuments.length > 0 ? filteredDocuments.map(doc => {
-                            const isSending = sendingEmailId === doc.id;
-                            const isSent = doc.status === 'Completed';
 
-                            return (
-                            <tr key={doc.id} className="border-b border-gray-100 hover:bg-blue-50/50">
-                                <td className="p-3 font-bold">{doc.referenceNumber}</td>
-                                <td className="p-3">{doc.name}</td>
-                                <td className="p-3">{doc.email}</td>
-                                <td className="p-3">{doc.office || '—'} <span className="text-gray-400">{doc.service && `· ${doc.service}`}</span></td>
-                                <td className="p-3">
-                                    <span className={cn('px-3 py-1 rounded-full font-bold text-xs uppercase', 
-                                        isSent ? 'bg-gray-200 text-gray-600' : 'bg-green-100 text-green-800')}>
-                                        {isSent ? 'Completed' : 'Ready'}
-                                    </span>
-                                </td>
-                                <td className="p-3">
-                                    {currentTab === 'active' && !isSent ? (
-                                        <button 
-                                            onClick={() => handleSendEmail(doc)} 
-                                            disabled={isSending}
-                                            className="bg-green-600 text-white px-4 py-2 rounded-full font-semibold text-xs flex items-center gap-2 cursor-pointer transition hover:bg-green-700 hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                                        >
-                                            {isSending ? <FontAwesomeIcon icon={faSpinner} spin/> : <FontAwesomeIcon icon={faEnvelope}/>}
-                                            {isSending ? 'Sending...' : 'Ready for Pickup'}
-                                        </button>
-                                    ) : (
-                                        <span className="text-gray-400 text-sm">No action</span>
-                                    )}
-                                </td>
-                            </tr>
-                        )}) : (
-                            <tr><td colSpan={6} className="text-center p-10 text-gray-500">No {currentTab} documents found.</td></tr>
+            <div className="border rounded-md">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead onClick={() => requestSort('referenceNumber')} className="cursor-pointer hover:bg-muted/50">
+                                <div className="flex items-center">Reference # {getSortIcon('referenceNumber')}</div>
+                            </TableHead>
+                             <TableHead onClick={() => requestSort('name')} className="cursor-pointer hover:bg-muted/50">
+                                <div className="flex items-center">Name {getSortIcon('name')}</div>
+                            </TableHead>
+                            <TableHead onClick={() => requestSort('email')} className="cursor-pointer hover:bg-muted/50">
+                                <div className="flex items-center">Email {getSortIcon('email')}</div>
+                            </TableHead>
+                            <TableHead onClick={() => requestSort('status')} className="cursor-pointer hover:bg-muted/50">
+                                <div className="flex items-center">Status {getSortIcon('status')}</div>
+                            </TableHead>
+                            <TableHead>Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {loading ? (
+                             <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">
+                                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" />
+                                </TableCell>
+                            </TableRow>
+                        ) : filteredAndSortedDocuments.length > 0 ? (
+                            filteredAndSortedDocuments.map(doc => {
+                                const isSending = sendingEmailId === doc.id;
+                                return (
+                                    <TableRow key={doc.id}>
+                                        <TableCell className="font-medium">{doc.referenceNumber}</TableCell>
+                                        <TableCell>{doc.name}</TableCell>
+                                        <TableCell>{doc.email}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={
+                                                doc.status === 'Completed' || doc.status === 'Archived' ? 'outline'
+                                                : doc.status === 'Ready for Pickup' ? 'default'
+                                                : 'secondary'
+                                            } className={cn({
+                                                "bg-green-100 text-green-800 border-green-200": doc.status === 'Ready for Pickup',
+                                                "bg-yellow-100 text-yellow-800 border-yellow-200": doc.status === 'Pending',
+                                            })}>
+                                                {doc.status}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>
+                                            {doc.status === 'Pending' && (
+                                                <Button 
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => handleReadyForPickup(doc)}
+                                                    disabled={isSending}
+                                                >
+                                                    {isSending ? <Loader2 className="animate-spin" /> : <Mail />}
+                                                    {isSending ? 'Sending...' : 'Ready for Pickup'}
+                                                </Button>
+                                            )}
+                                             {currentTab === 'active' && doc.status !== 'Pending' && (
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchive(doc.id, true)}>
+                                                  Archive
+                                                </Button>
+                                            )}
+                                             {currentTab === 'archived' && (
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchive(doc.id, false)}>
+                                                  Unarchive
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">
+                                    No documents found.
+                                </TableCell>
+                            </TableRow>
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
-            )}
-        </Panel>
-    </div>
+        </Tabs>
+      </CardContent>
+    </Card>
   );
+}
+
+// Add New Document Dialog component
+function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChange: (open: boolean) => void}) {
+    const { firestore } = useFirebase();
+    const { toast } = useToast();
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [referenceNumber, setReferenceNumber] = useState('');
+    const [office, setOffice] = useState('');
+    const [service, setService] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+
+    const availableServices = useMemo(() => {
+        return governmentOffices.find(o => o.name === office)?.services.map(s => s.name) || [];
+    }, [office]);
+
+    const handleSave = async () => {
+        if (!firestore || !name || !email || !referenceNumber || !office || !service) {
+            toast({ variant: 'destructive', title: 'Missing Fields', description: 'Please fill out all required fields.' });
+            return;
+        }
+        setIsSaving(true);
+        try {
+            await addDoc(collection(firestore, 'documents'), {
+                name,
+                email,
+                referenceNumber,
+                office,
+                service,
+                status: 'Pending',
+                isArchived: false,
+                createdAt: serverTimestamp(),
+                emailSent: false,
+            });
+            toast({ title: 'Document Added', description: 'The new tracked document has been saved.' });
+            // Reset form and close dialog
+            setName('');
+            setEmail('');
+            setReferenceNumber('');
+            setOffice('');
+            setService('');
+            onOpenChange(false);
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Save Failed', description: error.message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+    
+    return (
+         <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogTrigger asChild>
+                <Button>
+                    <Plus className="mr-2 h-4 w-4" /> Add Tracked Docs
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Add New Tracked Document</DialogTitle>
+                    <DialogDescription>
+                        Enter the details of the document to start tracking it. The status will be set to 'Pending'.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="ref-num" className="text-right">Reference #</Label>
+                        <Input id="ref-num" value={referenceNumber} onChange={e => setReferenceNumber(e.target.value.toUpperCase())} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="name" className="text-right">Name</Label>
+                        <Input id="name" value={name} onChange={e => setName(e.target.value)} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="email" className="text-right">Email</Label>
+                        <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="col-span-3" />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="office" className="text-right">Office</Label>
+                        <Select onValueChange={(value) => { setOffice(value); setService(''); }} value={office}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Select an office" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {governmentOffices.map(o => <SelectItem key={o.id} value={o.name}>{o.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {office && availableServices.length > 0 && (
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="service" className="text-right">Service</Label>
+                             <Select onValueChange={setService} value={service}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue placeholder="Select a service" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableServices.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                </div>
+                <DialogFooter>
+                    <Button onClick={handleSave} disabled={isSaving}>
+                        {isSaving ? <Loader2 className="animate-spin" /> : "Save Document"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
 }
