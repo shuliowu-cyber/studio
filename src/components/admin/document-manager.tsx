@@ -31,6 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { pickupScheduler } from '@/services/pickup-scheduler.service';
 
 // Data types
 interface DocumentRequest {
@@ -126,8 +127,17 @@ export function DocumentManager() {
     setSendingEmailId(docRecord.id);
 
     try {
-        const pickupDateTime = docRecord.pickupSlot || format(new Date(), "MMMM d, yyyy 'at' hh:mm a");
+        let pickupDateTime: string;
 
+        if (docRecord.pickupSlot) {
+            // Use the pre-set pickup slot if it exists
+            pickupDateTime = docRecord.pickupSlot;
+        } else {
+            // Otherwise, generate the next available business day for pickup
+            const schedule = await pickupScheduler.generateNextAvailableSlot(docRecord.office);
+            pickupDateTime = `${schedule.formattedDate} during office hours (e.g., ${schedule.timeSlot})`;
+        }
+        
         const templateParams: PickupNotificationParams = {
             to_email: docRecord.email,
             citizen_name: docRecord.name,
@@ -448,4 +458,3 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
         </Dialog>
     );
 }
-
