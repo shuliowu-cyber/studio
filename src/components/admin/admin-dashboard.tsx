@@ -18,7 +18,7 @@ export function AdminDashboard() {
                     </TabsTrigger>
                     <TabsTrigger value="documents" className="text-sm">
                         <FileText className="mr-2 h-6 w-6" />
-                        Document Management
+                        Documents
                     </TabsTrigger>
                     <TabsTrigger value="document-tracking" className="text-sm">
                         <History className="mr-2 h-6 w-6" />

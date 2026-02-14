@@ -226,7 +226,7 @@ export function DocumentManager() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Document Management</CardTitle>
+        <CardTitle>Documents</CardTitle>
         <CardDescription>Track, manage, and notify citizens about their document requests.</CardDescription>
       </CardHeader>
       <CardContent>
