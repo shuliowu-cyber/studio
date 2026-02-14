@@ -1,47 +1,29 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function Home() {
-  const heroImage = PlaceHolderImages.find(p => p.id === 'hero-community');
-
   return (
     <div className="flex flex-col">
       <section className="w-full py-20 md:py-24 lg:py-28 xl:py-32 bg-background text-foreground" id="home">
         <div className="container mx-auto px-4 md:px-6">
-          <div className="grid gap-6 lg:grid-cols-2 lg:gap-12 xl:gap-16 items-center">
-            <div className="flex flex-col justify-center space-y-4 text-center lg:text-left">
-              <div className="space-y-4">
-                <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
-                  SA MAHABANG PILA,<br />LINGAP ANG PAG-ASA!
-                </h2>
-                <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl lg:mx-0">
-                  Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
-                </p>
-              </div>
-              <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center lg:justify-start">
-                <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
-                  <Link href="/schedule">
-                    Get Started
-                    <ArrowRight className="h-5 w-5" />
-                  </Link>
-                </Button>
-              </div>
+          <div className="flex flex-col items-center space-y-8 text-center">
+            <div className="space-y-4">
+              <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+                SA MAHABANG PILA,<br />LINGAP ANG PAG-ASA!
+              </h2>
+              <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
+                Easily book appointments, track your documents, and get the help you need from your local government — all in one place.
+              </p>
             </div>
-            {heroImage && (
-              <div className="flex justify-center items-center">
-                <Image
-                  src={heroImage.imageUrl}
-                  alt={heroImage.description}
-                  width={600}
-                  height={400}
-                  className="rounded-xl shadow-2xl object-cover"
-                  data-ai-hint={heroImage.imageHint}
-                />
-              </div>
-            )}
+            <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
+              <Button size="lg" className="hover:-translate-y-1 transition-transform" asChild>
+                <Link href="/schedule">
+                  Get Started
+                  <ArrowRight className="h-5 w-5" />
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
