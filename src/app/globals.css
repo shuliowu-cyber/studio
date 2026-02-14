@@ -26,8 +26,7 @@
     --border: 0 0% 87%;
     --input: 0 0% 87%;
     --ring: 52 100% 50%;
-    --radius: 0.5rem;
-    --glow-blue: 221 83% 53%;
+    --glow-blue: 230 60% 55%;
   }
 
   .dark {
@@ -50,7 +49,7 @@
     --border: 0 0% 25%;
     --input: 0 0% 25%;
     --ring: 52 100% 50%;
-    --glow-blue: 199 98% 70%;
+    --glow-blue: 220 80% 70%;
   }
 }
 

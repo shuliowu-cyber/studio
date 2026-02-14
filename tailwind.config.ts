@@ -83,8 +83,8 @@ export default {
           '50%': { filter: 'drop-shadow(0 0 16px hsl(var(--primary) / 0.9))' },
         },
         'glow-blue': {
-          '0%, 100%': { filter: 'drop-shadow(0 0 8px hsl(var(--glow-blue) / 0.7))' },
-          '50%': { filter: 'drop-shadow(0 0 16px hsl(var(--glow-blue) / 0.9))' },
+          '0%, 100%': { filter: 'drop-shadow(0 0 5px hsl(var(--glow-blue) / 0.6))' },
+          '50%': { filter: 'drop-shadow(0 0 12px hsl(var(--glow-blue) / 0.8))' },
         },
       },
       animation: {
