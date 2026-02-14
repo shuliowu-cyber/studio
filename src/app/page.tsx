@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
@@ -18,7 +17,7 @@ export default function Home() {
               </p>
             </div>
             <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
-              <Button size="lg" className="rounded-lg hover:-translate-y-1 transition-transform" asChild>
+              <Button size="lg" className="rounded-md hover:-translate-y-1 transition-transform" asChild>
                 <Link href="/schedule">
                   Get Started
                   <ArrowRight className="h-5 w-5" />
