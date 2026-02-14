@@ -37,7 +37,7 @@ export function AppointmentScheduler() {
   const { auth, firestore } = useFirebase();
   const { user, isUserLoading } = useUser();
 
-  const [step, setStep] = useState('onboarding');
+  const [step, setStep] = useState('main');
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -66,21 +66,22 @@ export function AppointmentScheduler() {
 
 
   useEffect(() => {
-    // Check for saved user info to decide the starting step
+    // On load, check for saved user info. Default step is 'main'.
     const savedFullName = localStorage.getItem('fullName');
     const savedEmail = localStorage.getItem('email');
     const savedContactNumber = localStorage.getItem('contactNumber');
 
     if (savedFullName && savedEmail && savedContactNumber) {
+        // If info exists, populate the form. Stay on 'main' step.
         setFormData(prev => ({
             ...prev,
             fullName: savedFullName,
             email: savedEmail,
             contactNumber: savedContactNumber
         }));
-        setStep('main'); // Skip onboarding if data is already there
     } else {
-        setStep('onboarding'); // Otherwise, start with onboarding
+        // If no info, switch to onboarding to collect it.
+        setStep('onboarding');
     }
   }, []);
   
