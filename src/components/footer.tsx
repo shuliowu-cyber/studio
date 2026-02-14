@@ -80,8 +80,8 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <a href="mailto:info@lingap-bulan.gov.ph" className="text-sm text-gray-300 hover:text-primary transition-colors">
-                  <span>info@lingap-bulan.gov.ph</span>
+                <a href="mailto:contact.lingap@gmail.com" className="text-sm text-gray-300 hover:text-primary transition-colors">
+                  <span>contact.lingap@gmail.com</span>
                 </a>
               </li>
               <li className="flex items-start gap-3">
