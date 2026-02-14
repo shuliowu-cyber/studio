@@ -126,10 +126,7 @@ export function DocumentManager() {
     setSendingEmailId(docRecord.id);
 
     try {
-        const pickupDateTime = docRecord.pickupSlot || new Date().toLocaleString('en-US', {
-            month: 'long', day: 'numeric', year: 'numeric',
-            hour: 'numeric', minute: '2-digit', hour12: true,
-        });
+        const pickupDateTime = docRecord.pickupSlot || format(new Date(), "MMMM d, yyyy 'at' hh:mm a");
 
         const templateParams: PickupNotificationParams = {
             to_email: docRecord.email,
