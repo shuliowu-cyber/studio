@@ -146,6 +146,7 @@ export function DocumentManager() {
         await updateDoc(doc(firestore, 'documents', docRecord.id), {
             status: 'Ready for Pickup',
             emailSent: true,
+            pickupSlot: pickupDateTime,
         });
 
         toast({ title: "Success", description: `Pickup notification sent to ${docRecord.email}.` });
