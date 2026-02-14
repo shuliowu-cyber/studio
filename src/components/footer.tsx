@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Facebook, Instagram, Linkedin, MapPin, Phone, Mail, HeartHandshake, HelpCircle } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 
 const XIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -57,6 +58,10 @@ export default function Footer() {
               <li><Link href="/#about" className="text-sm text-gray-300 hover:text-primary transition-colors">About</Link></li>
               <li><Link href="#" className="text-sm text-gray-300 hover:text-primary transition-colors">Help</Link></li>
             </ul>
+             <div className="mt-6">
+              <h4 className="text-sm font-semibold mb-2 text-white/80">Display Mode</h4>
+              <ThemeToggle />
+            </div>
           </div>
           <div>
             <h3 className="text-base font-bold mb-4 text-white">Contact Us</h3>

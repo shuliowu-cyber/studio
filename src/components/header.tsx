@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { HeartHandshake } from "lucide-react";
-import { ThemeToggle } from "./theme-toggle";
 
 export default function Header() {
   return (
@@ -15,10 +14,6 @@ export default function Header() {
               LINGAP
             </span>
           </Link>
-        </div>
-        
-        <div className="flex items-center gap-4">
-            <ThemeToggle />
         </div>
       </div>
     </header>
