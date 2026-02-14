@@ -4,37 +4,6 @@ import { ArrowRight, FireExtinguisher, HeartPulse, PhoneCall, Shield, ShieldAler
 import Link from "next/link";
 
 export default function Home() {
-  const hotlines = [
-    {
-      name: "Emergency Medical",
-      number: "(056) 211-1111",
-      description: "Ambulance and medical emergencies",
-      icon: HeartPulse,
-      href: "tel:0562111111"
-    },
-    {
-      name: "Fire Department",
-      number: "(056) 211-2222",
-      description: "Fire emergencies and rescue operations",
-      icon: FireExtinguisher,
-      href: "tel:0562112222"
-    },
-    {
-      name: "Police Station",
-      number: "(056) 211-3333",
-      description: "Police assistance and crime reporting",
-      icon: Shield,
-      href: "tel:0562113333"
-    },
-    {
-      name: "MDRRMO",
-      number: "(056) 211-4444",
-      description: "Disaster response and management",
-      icon: ShieldAlert,
-      href: "tel:0562114444"
-    }
-  ];
-
   return (
     <div className="flex flex-col">
       <section className="w-full py-20 md:py-24 lg:py-28 xl:py-32 bg-background text-foreground" id="home">
@@ -84,46 +53,6 @@ export default function Home() {
               </div>
             </div>
           </div>
-      </section>
-
-      <section className="w-full py-16 md:py-24 bg-background" id="hotlines">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline mb-4">
-              Emergency Hotlines
-            </h2>
-            <p className="max-w-2xl mx-auto text-muted-foreground md:text-lg">
-              Immediate assistance available 24/7 for emergencies in Bulan.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {hotlines.map((hotline) => {
-              const Icon = hotline.icon;
-              return (
-                <Card key={hotline.name} className="flex flex-col text-center items-center hover:shadow-lg transition-shadow">
-                  <CardHeader>
-                    <div className="mx-auto bg-primary/10 rounded-full p-4 w-fit mb-2">
-                       <Icon className="h-8 w-8 text-primary" />
-                    </div>
-                    <CardTitle className="text-xl">{hotline.name}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col flex-grow items-center">
-                    <a href={hotline.href} className="text-2xl font-bold text-foreground hover:text-primary transition-colors">
-                      {hotline.number}
-                    </a>
-                    <p className="text-muted-foreground mt-2 text-sm flex-grow">{hotline.description}</p>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-          <div className="mt-12 text-center">
-            <a href="tel:911" className="inline-flex items-center justify-center rounded-full bg-destructive px-6 py-3 text-lg font-bold text-destructive-foreground transition-transform hover:scale-105">
-              <PhoneCall className="mr-3 h-6 w-6" />
-              Call National Emergency: 911
-            </a>
-          </div>
-        </div>
       </section>
     </div>
   );
