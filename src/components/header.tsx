@@ -75,9 +75,7 @@ export default function Header() {
           </Link>
         </div>
         
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-        </div>
+        <ThemeToggle />
       </div>
     </header>
   );
