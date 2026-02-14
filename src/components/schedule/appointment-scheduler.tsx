@@ -66,11 +66,11 @@ export function AppointmentScheduler() {
 
 
   useEffect(() => {
-    // Always start at onboarding, but pre-fill data if available
-    setStep('onboarding');
+    // Check for saved user info to decide the starting step
     const savedFullName = localStorage.getItem('fullName');
     const savedEmail = localStorage.getItem('email');
     const savedContactNumber = localStorage.getItem('contactNumber');
+
     if (savedFullName && savedEmail && savedContactNumber) {
         setFormData(prev => ({
             ...prev,
@@ -78,6 +78,9 @@ export function AppointmentScheduler() {
             email: savedEmail,
             contactNumber: savedContactNumber
         }));
+        setStep('main'); // Skip onboarding if data is already there
+    } else {
+        setStep('onboarding'); // Otherwise, start with onboarding
     }
   }, []);
   
