@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Facebook, Instagram, Linkedin, MapPin, Phone, Mail, HeartHandshake, HelpCircle, FireExtinguisher, HeartPulse, Shield, ShieldAlert } from "lucide-react";
+import { Facebook, Instagram, Linkedin, MapPin, Phone, Mail, HeartHandshake, HelpCircle, FireExtinguisher, HeartPulse, Shield, ShieldAlert, Anchor, Zap, Droplets } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,41 +70,64 @@ export default function Footer() {
                         Immediate assistance available 24/7 for emergencies in Bulan.
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="pt-4 space-y-6">
+                    <div className="pt-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
                             <div className="flex items-center gap-4">
-                                <HeartPulse className="h-8 w-8 text-primary shrink-0" />
+                                <ShieldAlert className="h-6 w-6 text-primary shrink-0" />
                                 <div>
-                                <h4 className="font-semibold">Emergency Medical</h4>
-                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-1111</p>
+                                    <h4 className="font-semibold">Sor PDRRMO</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">911</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4">
-                                <FireExtinguisher className="h-8 w-8 text-primary shrink-0" />
+                                <ShieldAlert className="h-6 w-6 text-primary shrink-0" />
                                 <div>
-                                <h4 className="font-semibold">Fire Department</h4>
-                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-2222</p>
+                                    <h4 className="font-semibold">Bulan MDRRMO</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0961-823-4132</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4">
-                                <Shield className="h-8 w-8 text-primary shrink-0" />
+                                <FireExtinguisher className="h-6 w-6 text-primary shrink-0" />
                                 <div>
-                                <h4 className="font-semibold">Police Station</h4>
-                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-3333</p>
+                                    <h4 className="font-semibold">Bumbero (BFP)</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0930-138-2814</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-4">
-                                <ShieldAlert className="h-8 w-8 text-primary shrink-0" />
+                                <Shield className="h-6 w-6 text-primary shrink-0" />
                                 <div>
-                                <h4 className="font-semibold">MDRRMO</h4>
-                                <p className="font-mono text-lg font-bold tracking-wider">(056) 211-4444</p>
+                                    <h4 className="font-semibold">Pulis (BMPS)</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0909-812-7615</p>
                                 </div>
                             </div>
-                        </div>
-                        <div className="mt-4 text-center border-t pt-4">
-                            <p className="font-semibold">
-                                For nationwide emergencies, call: <span className="text-primary font-bold font-mono text-xl">911</span>
-                            </p>
+                            <div className="flex items-center gap-4">
+                                <Anchor className="h-6 w-6 text-primary shrink-0" />
+                                <div>
+                                    <h4 className="font-semibold">Coast Guard</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0998-549-5598</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <HeartPulse className="h-6 w-6 text-primary shrink-0" />
+                                <div>
+                                    <h4 className="font-semibold">Bulan RHU</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0998-489-9334</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Zap className="h-6 w-6 text-primary shrink-0" />
+                                <div>
+                                    <h4 className="font-semibold">SORECO 1</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0918-636-3778</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Droplets className="h-6 w-6 text-primary shrink-0" />
+                                <div>
+                                    <h4 className="font-semibold">Water District</h4>
+                                    <p className="font-mono text-lg font-bold tracking-wider">0918-445-9334</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                   </DialogContent>
