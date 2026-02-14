@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, FileClock, Loader2, Search } from "lucide-react";
+import { CheckCircle, FileClock, Loader2, Search } from "lucide-react";
 import { useFirebase } from "@/firebase";
 import { doc, getDoc, Timestamp } from "firebase/firestore";
 
@@ -59,22 +59,21 @@ export function TrackerForm() {
         }
     };
 
-    const getIconForStep = (description: string, index: number, total: number) => {
-        const isLast = index === total - 1;
-        if (isLast) {
-            if (description.includes('claimed') || description.includes('Completed')) return <CheckCircle2 className="h-5 w-5 text-green-500" />;
-            if (description.includes('ready')) return <CheckCircle2 className="h-5 w-5 text-blue-500" />;
-            return <FileClock className="h-5 w-5 text-yellow-500" />;
+    const getIconForStep = (index: number) => {
+        if (index === 0) {
+            // Latest update
+            return <FileClock className="h-5 w-5 text-primary" />;
         }
-        return <CheckCircle2 className="h-5 w-5 text-primary" />;
-    }
+        // Historical updates
+        return <CheckCircle className="h-5 w-5 text-muted-foreground" />;
+    };
 
     return (
         <div>
             <form onSubmit={handleSubmit} className="flex w-full items-center space-x-2">
                 <Input
                     type="text"
-                    placeholder="Enter reference number (e.g., T-12345)"
+                    placeholder="Enter reference number (e.g., RE12345)"
                     value={refNumber}
                     onChange={(e) => setRefNumber(e.target.value)}
                     className="h-12 text-base"
@@ -111,27 +110,31 @@ export function TrackerForm() {
             {status === "found" && result && (
                 <Card className="mt-8">
                     <CardHeader>
-                        <CardTitle>Status: <span className="text-primary">{result.status}</span></CardTitle>
+                        <CardTitle>Current Status: <span className="text-primary">{result.status}</span></CardTitle>
                         <CardDescription>
                             Showing the journey of your document with reference number <span className="font-bold text-foreground">{refNumber.toUpperCase()}</span>.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                          <div className="relative pl-6">
-                            {result.updates.map((update, index) => (
-                                <div key={index} className="relative flex items-start pb-8">
-                                    {index !== result.updates.length - 1 && (
-                                        <div className="absolute left-[10px] top-[10px] h-full w-0.5 bg-border" />
-                                    )}
-                                    <div className="relative z-10 flex h-5 w-5 items-center justify-center">
-                                       {getIconForStep(update.description, index, result.updates.length)}
+                            {result.updates && result.updates.length > 0 ? (
+                                result.updates.map((update, index) => (
+                                    <div key={index} className="relative flex items-start pb-8">
+                                        {index !== result.updates.length - 1 && (
+                                            <div className="absolute left-[10px] top-[10px] h-full w-0.5 bg-border" />
+                                        )}
+                                        <div className="relative z-10 flex h-5 w-5 items-center justify-center bg-background">
+                                           {getIconForStep(index)}
+                                        </div>
+                                        <div className="ml-4 -mt-1">
+                                            <p className="font-semibold">{update.description}</p>
+                                            <p className="text-sm text-muted-foreground">{update.date}</p>
+                                        </div>
                                     </div>
-                                    <div className="ml-4">
-                                        <p className="font-semibold">{update.description}</p>
-                                        <p className="text-sm text-muted-foreground">{update.date}</p>
-                                    </div>
-                                </div>
-                            ))}
+                                ))
+                            ) : (
+                                <p className="text-muted-foreground">No updates have been posted for this document yet.</p>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
