@@ -138,11 +138,7 @@ export function DocumentManager() {
             pickupDateTime = `${schedule.formattedDate} during office hours (e.g., ${schedule.timeSlot})`;
         }
         
-        const serviceData = governmentOffices
-            .find(o => o.name === docRecord.office)?.services
-            .find(s => s.name === docRecord.service);
-
-        const requirements = docRecord.requirements || serviceData?.requirements.join(', ') || 'Valid ID';
+        const requirements = docRecord.requirements || 'Valid ID';
 
         const templateParams: PickupNotificationParams = {
             to_email: docRecord.email,
@@ -444,18 +440,6 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                             </Select>
                         </div>
                     )}
-                    <div className="grid grid-cols-4 items-start gap-4">
-                        <Label htmlFor="requirements" className="text-right pt-2">
-                           Requirements
-                        </Label>
-                        <Textarea
-                            id="requirements"
-                            value={requirements}
-                            onChange={(e) => setRequirements(e.target.value)}
-                            className="col-span-3"
-                            placeholder="Requirements will auto-populate when you select a service. You can edit them afterward."
-                        />
-                    </div>
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="pickup-slot" className="text-right">Pickup Slot</Label>
                         <Input 
