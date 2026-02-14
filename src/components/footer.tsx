@@ -37,7 +37,7 @@ export default function Footer() {
                   LINGAP
                 </span>
             </Link>
-            <p className="text-gray-400 pr-4">
+            <p className="text-gray-400 pr-4 text-sm">
               Lingap is committed to serving you with care and respect. We are here to help.
             </p>
             <div className="flex space-x-3">
@@ -52,36 +52,36 @@ export default function Footer() {
             </div>
           </div>
           <div>
-            <h3 className="text-lg font-bold mb-4 text-white">Quick Links</h3>
+            <h3 className="text-base font-bold mb-4 text-white">Quick Links</h3>
             <ul className="space-y-2">
-              <li><Link href="/#about" className="text-gray-300 hover:text-primary transition-colors">About</Link></li>
-              <li><Link href="#" className="text-gray-300 hover:text-primary transition-colors">Help</Link></li>
+              <li><Link href="/#about" className="text-sm text-gray-300 hover:text-primary transition-colors">About</Link></li>
+              <li><Link href="#" className="text-sm text-gray-300 hover:text-primary transition-colors">Help</Link></li>
             </ul>
           </div>
           <div>
-            <h3 className="text-lg font-bold mb-4 text-white">Contact Us</h3>
+            <h3 className="text-base font-bold mb-4 text-white">Contact Us</h3>
             <ul className="space-y-3">
               <li className="flex items-start gap-3">
                 <MapPin className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <a href="https://www.google.com/maps/search/?api=1&query=Municipal+Hall,Bulan,Sorsogon" target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-primary transition-colors">
+                <a href="https://www.google.com/maps/search/?api=1&query=Municipal+Hall,Bulan,Sorsogon" target="_blank" rel="noopener noreferrer" className="text-sm text-gray-300 hover:text-primary transition-colors">
                   <span>Municipal Hall, Bulan,<br />Sorsogon</span>
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <Phone className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <a href="tel:0561234567" className="text-gray-300 hover:text-primary transition-colors">
+                <a href="tel:0561234567" className="text-sm text-gray-300 hover:text-primary transition-colors">
                   <span>(056) 123-4567</span>
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <a href="mailto:info@lingap-bulan.gov.ph" className="text-gray-300 hover:text-primary transition-colors">
+                <a href="mailto:info@lingap-bulan.gov.ph" className="text-sm text-gray-300 hover:text-primary transition-colors">
                   <span>info@lingap-bulan.gov.ph</span>
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <HelpCircle className="h-5 w-5 mt-1 shrink-0 text-white" />
-                <a href="#" className="text-gray-300 hover:text-primary transition-colors">
+                <a href="#" className="text-sm text-gray-300 hover:text-primary transition-colors">
                   <span>Need help? Contact our support team.</span>
                 </a>
               </li>
