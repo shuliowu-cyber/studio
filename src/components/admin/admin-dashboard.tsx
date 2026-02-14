@@ -13,7 +13,7 @@ export function AdminDashboard() {
             <Tabs defaultValue="appointments" className="w-full">
                 <TabsList className="grid w-full grid-cols-4 h-12">
                     <TabsTrigger value="appointments" className="text-sm">
-                        <CalendarCheck className="mr-2 h-5 w-5" />
+                        <CalendarCheck className="mr-2 h-6 w-6" />
                         Appointments
                     </TabsTrigger>
                     <TabsTrigger value="documents" className="text-sm">
@@ -21,7 +21,7 @@ export function AdminDashboard() {
                         Document Management
                     </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
-                        <Settings className="mr-2 h-5 w-5" />
+                        <Settings className="mr-2 h-6 w-6" />
                         Settings
                     </TabsTrigger>
                      <TabsTrigger value="document-tracking" className="text-sm">
