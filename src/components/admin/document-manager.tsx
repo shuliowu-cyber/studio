@@ -28,7 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Mail, ArrowUpDown, Loader2, Archive, RotateCw } from 'lucide-react';
+import { Search, Plus, Mail, ArrowUpDown, Loader2, Archive, RotateCw, CheckCircle } from 'lucide-react';
 import { governmentOffices } from '@/lib/offices';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { pickupScheduler } from '@/services/pickup-scheduler.service';
@@ -55,6 +55,8 @@ type SortConfig = {
     direction: 'ascending' | 'descending';
 } | null;
 
+type DocumentStatusTabs = 'pending' | 'ready' | 'completed' | 'archived';
+
 // The main component
 export function DocumentManager() {
   const { firestore } = useFirebase();
@@ -62,7 +64,7 @@ export function DocumentManager() {
 
   const [documents, setDocuments] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentTab, setCurrentTab] = useState<'active' | 'archived'>('active');
+  const [currentTab, setCurrentTab] = useState<DocumentStatusTabs>('pending');
   const [searchTerm, setSearchTerm] = useState('');
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -91,13 +93,29 @@ export function DocumentManager() {
   // Filtering and sorting logic
   const filteredAndSortedDocuments = useMemo(() => {
     let filtered = documents.filter(doc => {
-      const matchesTab = currentTab === 'active' ? !doc.isArchived : doc.isArchived;
       const matchesSearch =
         searchTerm.trim() === '' ||
         doc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         doc.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         doc.referenceNumber.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesTab && matchesSearch;
+
+      if (!matchesSearch) return false;
+
+      if (currentTab === 'archived') {
+        return doc.isArchived;
+      }
+      
+      // For non-archived tabs
+      if (doc.isArchived) return false;
+
+      const statusMap: Record<DocumentStatusTabs, DocumentRequest['status'] | ''> = {
+        pending: 'Pending',
+        ready: 'Ready for Pickup',
+        completed: 'Completed',
+        archived: '',
+      };
+
+      return doc.status === statusMap[currentTab];
     });
 
     if (sortConfig !== null) {
@@ -114,6 +132,7 @@ export function DocumentManager() {
 
     return filtered;
   }, [documents, currentTab, searchTerm, sortConfig]);
+
 
   const requestSort = (key: keyof DocumentRequest) => {
     let direction: 'ascending' | 'descending' = 'ascending';
@@ -169,6 +188,18 @@ export function DocumentManager() {
         setSendingEmailId(null);
     }
   };
+
+  const handleMarkAsCompleted = async (docId: string) => {
+    if (!firestore) return;
+    try {
+      await updateDoc(doc(firestore, 'documents', docId), {
+        status: 'Completed',
+      });
+      toast({ title: `Document Marked as Completed` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Update Failed', description: error.message });
+    }
+  };
   
   const handleArchiveToggle = async (docId: string, archive: boolean) => {
     if (!firestore) return;
@@ -198,10 +229,12 @@ export function DocumentManager() {
         <CardDescription>Track, manage, and notify citizens about their document requests.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs value={currentTab} onValueChange={setCurrentTab} className="w-full">
+        <Tabs value={currentTab} onValueChange={(value) => setCurrentTab(value as DocumentStatusTabs)} className="w-full">
             <div className="flex items-center justify-between gap-4 mb-4">
                 <TabsList>
-                    <TabsTrigger value="active">Active</TabsTrigger>
+                    <TabsTrigger value="pending">Pending</TabsTrigger>
+                    <TabsTrigger value="ready">Ready for Pickup</TabsTrigger>
+                    <TabsTrigger value="completed">Completed</TabsTrigger>
                     <TabsTrigger value="archived">Archived</TabsTrigger>
                 </TabsList>
                 <div className="flex-1 max-w-sm relative">
@@ -257,13 +290,14 @@ export function DocumentManager() {
                                                 : 'secondary'
                                             } className={cn({
                                                 "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700": doc.status === 'Ready for Pickup',
+                                                "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-700": doc.status === 'Completed',
                                                 "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-700": doc.status === 'Pending',
                                             })}>
                                                 {doc.status}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="space-x-2">
-                                            {doc.status === 'Pending' && (
+                                             {doc.status === 'Pending' && (
                                                 <Button 
                                                     variant="outline"
                                                     size="sm"
@@ -271,18 +305,23 @@ export function DocumentManager() {
                                                     disabled={isSending}
                                                     className="gap-2"
                                                 >
-                                                    {isSending ? <Loader2 className="animate-spin" /> : <Mail />}
+                                                    {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : <Mail className="h-4 w-4" />}
                                                     {isSending ? 'Sending...' : 'Ready for Pickup'}
                                                 </Button>
                                             )}
-                                             {currentTab === 'active' && doc.status !== 'Pending' && (
-                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, true)} className="gap-2">
+                                             {doc.status === 'Ready for Pickup' && (
+                                                <Button variant="outline" size="sm" onClick={() => handleMarkAsCompleted(doc.id)} className="gap-2">
+                                                    <CheckCircle className="h-4 w-4" /> Mark as Completed
+                                                </Button>
+                                            )}
+                                            {doc.status === 'Completed' && (
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, true)} className="gap-2 text-muted-foreground">
                                                   <Archive size={16}/> Archive
                                                 </Button>
                                             )}
                                              {currentTab === 'archived' && (
-                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, false)} className="gap-2">
-                                                  <RotateCw size={16}/> Unarchive
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, false)} className="gap-2 text-muted-foreground">
+                                                  <RotateCw size={16}/> Restore
                                                 </Button>
                                             )}
                                         </TableCell>
@@ -292,7 +331,7 @@ export function DocumentManager() {
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={5} className="h-24 text-center">
-                                    No documents found.
+                                    No documents in this category.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -460,3 +499,5 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
         </Dialog>
     );
 }
+
+    
