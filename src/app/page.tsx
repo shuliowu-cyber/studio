@@ -49,7 +49,7 @@ export default function Home() {
               </p>
             </div>
             <div className="flex flex-col gap-4 min-[400px]:flex-row justify-center">
-              <Button size="lg" className="rounded-lg hover:-translate-y-1 transition-transform" asChild>
+              <Button size="lg" className="rounded-full hover:-translate-y-1 transition-transform" asChild>
                 <Link href="/schedule">
                   Get Started
                   <ArrowRight className="h-5 w-5" />
