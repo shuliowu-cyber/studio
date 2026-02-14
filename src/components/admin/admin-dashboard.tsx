@@ -16,6 +16,10 @@ export function AdminDashboard() {
                         <CalendarCheck className="mr-2 h-5 w-5" />
                         Appointments
                     </TabsTrigger>
+                    <TabsTrigger value="documents" className="text-sm">
+                        <FileCog className="mr-2 h-5 w-5" />
+                        Document Management
+                    </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
                         <Settings className="mr-2 h-5 w-5" />
                         Settings
@@ -24,22 +28,18 @@ export function AdminDashboard() {
                         <History className="mr-2 h-5 w-5" />
                         Document Tracking
                     </TabsTrigger>
-                    <TabsTrigger value="documents" className="text-sm">
-                        <FileCog className="mr-2 h-5 w-5" />
-                        Document Management
-                    </TabsTrigger>
                 </TabsList>
                 <TabsContent value="appointments" className="mt-6">
                     <AppointmentManager />
+                </TabsContent>
+                <TabsContent value="documents" className="mt-6">
+                    <DocumentManager />
                 </TabsContent>
                 <TabsContent value="settings" className="mt-6">
                     <OfficeSettings />
                 </TabsContent>
                 <TabsContent value="document-tracking" className="mt-6">
                     <DocumentTracker />
-                </TabsContent>
-                <TabsContent value="documents" className="mt-6">
-                    <DocumentManager />
                 </TabsContent>
             </Tabs>
         </div>
