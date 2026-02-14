@@ -2,7 +2,7 @@
 import emailjs from '@emailjs/browser';
 
 // ONE-CLICK EMAILJS CREDENTIALS
-const EMAILJS_CONFIG = {
+export const EMAILJS_CONFIG = {
     publicKey: 'fQVzAAvVR_64xx7Sg',
     serviceId: 'service_js7pmtm',
     templateId: 'template_tpbn3u5'
