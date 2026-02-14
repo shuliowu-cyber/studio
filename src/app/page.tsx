@@ -9,7 +9,7 @@ export default function Home() {
         <div className="container mx-auto px-4 md:px-6">
           <div className="flex flex-col items-center space-y-8 text-center">
             <div className="space-y-4">
-              <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline">
+              <h2 className="text-5xl font-bold tracking-tighter sm:text-6xl md:text-7xl lg:text-8xl/none font-headline animate-glow">
                 SA MAHABANG PILA,<br />LINGAP ANG PAG-ASA!
               </h2>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl">
