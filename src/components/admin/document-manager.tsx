@@ -127,7 +127,10 @@ export function DocumentManager() {
     };
 
     try {
-        await emailJSService.sendPickupNotification(templateParams);
+        const result = await emailJSService.sendPickupNotification(templateParams);
+        if(!result.success) {
+            throw result.response;
+        }
 
         if (db) {
             await updateDoc(doc(db, 'documents', docRecord.id), {
@@ -225,13 +228,6 @@ export function DocumentManager() {
             <div className="bg-yellow-300 text-yellow-900 px-7 py-2 rounded-full font-bold text-sm flex items-center gap-2">
                 <FontAwesomeIcon icon={faCheckCircle} /> EmailJS · Active
             </div>
-        </div>
-
-        <div className="bg-amber-100 border-2 border-amber-500 rounded-full p-4 flex justify-between items-center flex-wrap gap-4">
-            <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono text-sm font-bold"><FontAwesomeIcon icon={faKey} className="text-amber-800"/>Public Key: {EMAILJS_CONFIG.publicKey}</div>
-            <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono text-sm font-bold"><FontAwesomeIcon icon={faServer} className="text-amber-800"/>Service ID: {EMAILJS_CONFIG.serviceId}</div>
-            <div className="flex items-center gap-2 bg-white px-4 py-1 rounded-full font-mono text-sm font-bold"><FontAwesomeIcon icon={faFileAlt} className="text-amber-800"/>Template ID: {EMAILJS_CONFIG.templateId}</div>
-            <span className="bg-green-700 text-white px-5 py-1 rounded-full text-xs font-bold flex items-center gap-2"><FontAwesomeIcon icon={faCheckCircle} /> ACTIVE</span>
         </div>
         
         <Panel>
