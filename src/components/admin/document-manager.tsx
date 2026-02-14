@@ -479,6 +479,12 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                             </Select>
                         </div>
                     )}
+                    {requirements && (
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="requirements" className="text-right">Requirements</Label>
+                            <Textarea id="requirements" value={requirements} readOnly className="col-span-3 bg-muted/50" rows={2}/>
+                        </div>
+                    )}
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="pickup-slot" className="text-right">Pickup Slot</Label>
                         <Input 
