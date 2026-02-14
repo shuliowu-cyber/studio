@@ -33,7 +33,7 @@ export default function Footer() {
         <div className="grid gap-8 md:grid-cols-3">
           <div className="space-y-4">
             <Link href="/" className="flex items-center space-x-3">
-                <HeartHandshake className="h-10 w-10 text-primary" />
+                <HeartHandshake className="h-10 w-10 text-primary animate-glow" />
                 <span className="font-bold text-xl text-white">
                   LINGAP
                 </span>
