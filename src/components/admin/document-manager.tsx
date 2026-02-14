@@ -13,6 +13,9 @@ import {
   addDoc,
   Timestamp,
   serverTimestamp,
+  where,
+  getDocs,
+  limit,
 } from 'firebase/firestore';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
@@ -25,7 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Mail, ArrowUpDown, Loader2 } from 'lucide-react';
+import { Search, Plus, Mail, ArrowUpDown, Loader2, Archive, RotateCw } from 'lucide-react';
 import { governmentOffices } from '@/lib/offices';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { pickupScheduler } from '@/services/pickup-scheduler.service';
@@ -128,7 +131,6 @@ export function DocumentManager() {
     try {
         let pickupDateTime: string;
 
-        // Use pre-set slot if available, otherwise generate one
         if (docRecord.pickupSlot) {
             pickupDateTime = docRecord.pickupSlot;
         } else {
@@ -152,14 +154,14 @@ export function DocumentManager() {
             requirements: requirements,
             year: new Date().getFullYear().toString(),
         };
-
+        
         await emailJSService.sendPickupNotification(templateParams);
-
-        // Update doc with the determined pickup slot
-        await updateDoc(doc(firestore, 'documents', docRecord.id), {
+        
+        const docRef = doc(firestore, 'documents', docRecord.id);
+        await updateDoc(docRef, {
             status: 'Ready for Pickup',
             emailSent: true,
-            pickupSlot: pickupDateTime, // Save the slot that was actually sent
+            pickupSlot: pickupDateTime,
         });
 
         toast({ title: "Success", description: `Pickup notification sent to ${docRecord.email}.` });
@@ -171,13 +173,13 @@ export function DocumentManager() {
         setSendingEmailId(null);
     }
   };
-
-  const handleArchive = async (docId: string, archive: boolean) => {
+  
+  const handleArchiveToggle = async (docId: string, archive: boolean) => {
     if (!firestore) return;
     try {
       await updateDoc(doc(firestore, 'documents', docId), {
         isArchived: archive,
-        status: archive ? 'Archived' : 'Pending', // Or whatever the reverse status should be
+        status: archive ? 'Archived' : 'Pending', 
       });
       toast({ title: `Document ${archive ? 'Archived' : 'Restored'}`, description: 'The document status has been updated.' });
     } catch (error: any) {
@@ -190,7 +192,6 @@ export function DocumentManager() {
     if (!sortConfig || sortConfig.key !== key) {
         return <ArrowUpDown className="h-4 w-4 ml-2 opacity-30" />;
     }
-    // Icons can be changed to ArrowUp/ArrowDown if desired
     return <ArrowUpDown className="h-4 w-4 ml-2 text-primary" />;
   };
 
@@ -259,32 +260,33 @@ export function DocumentManager() {
                                                 : doc.status === 'Ready for Pickup' ? 'default'
                                                 : 'secondary'
                                             } className={cn({
-                                                "bg-green-100 text-green-800 border-green-200": doc.status === 'Ready for Pickup',
-                                                "bg-yellow-100 text-yellow-800 border-yellow-200": doc.status === 'Pending',
+                                                "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-700": doc.status === 'Ready for Pickup',
+                                                "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-700": doc.status === 'Pending',
                                             })}>
                                                 {doc.status}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="space-x-2">
                                             {doc.status === 'Pending' && (
                                                 <Button 
                                                     variant="outline"
                                                     size="sm"
                                                     onClick={() => handleReadyForPickup(doc)}
                                                     disabled={isSending}
+                                                    className="gap-2"
                                                 >
                                                     {isSending ? <Loader2 className="animate-spin" /> : <Mail />}
                                                     {isSending ? 'Sending...' : 'Ready for Pickup'}
                                                 </Button>
                                             )}
                                              {currentTab === 'active' && doc.status !== 'Pending' && (
-                                                <Button variant="ghost" size="sm" onClick={() => handleArchive(doc.id, true)}>
-                                                  Archive
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, true)} className="gap-2">
+                                                  <Archive size={16}/> Archive
                                                 </Button>
                                             )}
                                              {currentTab === 'archived' && (
-                                                <Button variant="ghost" size="sm" onClick={() => handleArchive(doc.id, false)}>
-                                                  Unarchive
+                                                <Button variant="ghost" size="sm" onClick={() => handleArchiveToggle(doc.id, false)} className="gap-2">
+                                                  <RotateCw size={16}/> Unarchive
                                                 </Button>
                                             )}
                                         </TableCell>
@@ -345,17 +347,27 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
         }
         setIsSaving(true);
         try {
+            // Check if document with this reference number already exists
+            const q = query(collection(firestore, "documents"), where("referenceNumber", "==", referenceNumber.toUpperCase()), limit(1));
+            const existingDocs = await getDocs(q);
+
+            if (!existingDocs.empty) {
+                toast({ variant: 'destructive', title: 'Duplicate Reference Number', description: 'A document with this reference number already exists.' });
+                setIsSaving(false);
+                return;
+            }
+
             const newDoc: any = {
                 name,
                 email,
-                referenceNumber,
+                referenceNumber: referenceNumber.toUpperCase(),
                 office,
                 service,
                 status: 'Pending',
                 isArchived: false,
                 createdAt: serverTimestamp(),
                 emailSent: false,
-                requirements,
+                requirements: requirements || '',
             };
 
             if (pickupSlot) {
@@ -388,7 +400,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                     <Plus className="mr-2 h-4 w-4" /> Add Tracked Docs
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Add New Tracked Document</DialogTitle>
                     <DialogDescription>
@@ -441,7 +453,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                             value={requirements}
                             onChange={(e) => setRequirements(e.target.value)}
                             className="col-span-3"
-                            placeholder="e.g., Valid ID, Barangay Clearance.&#10;Auto-fills based on service."
+                            placeholder="Requirements will auto-populate when you select a service. You can edit them afterward."
                         />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
