@@ -29,6 +29,17 @@ export default function Footer() {
     { icon: Linkedin, href: "https://www.linkedin.com/in/lingap-website-2318143ab/?trk=public-profile-join-page" },
   ];
 
+  const hotlineNumbers = [
+    { name: "Sor PDRRMO", number: "911", icon: ShieldAlert },
+    { name: "Bulan MDRRMO", number: "0961-823-4132", icon: ShieldAlert },
+    { name: "Bumbero (BFP)", number: "0930-138-2814", icon: FireExtinguisher },
+    { name: "Pulis (BMPS)", number: "0909-812-7615", icon: Shield },
+    { name: "Coast Guard", number: "0998-549-5598", icon: Anchor },
+    { name: "Bulan RHU", number: "0998-489-9334", icon: HeartPulse },
+    { name: "SORECO 1", number: "0918-636-3778", icon: Zap },
+    { name: "Water District", number: "0918-445-9334", icon: Droplets },
+];
+
   return (
     <footer className="w-full bg-[#040720] dark:bg-black text-gray-300">
       <div className="container mx-auto py-12 px-4 md:px-6">
@@ -66,68 +77,24 @@ export default function Footer() {
                   <DialogContent className="bg-background text-foreground sm:max-w-lg">
                     <DialogHeader>
                       <DialogTitle className="text-2xl font-bold font-headline text-center">Emergency Hotlines</DialogTitle>
-                      <DialogDescription className="text-center">
+                      <DialogDescription className="text-center text-sm text-muted-foreground">
                         Immediate assistance available 24/7 for emergencies in Bulan.
                       </DialogDescription>
                     </DialogHeader>
-                    <div className="pt-4">
+                    <div className="pt-4 space-y-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-                            <div className="flex items-center gap-4">
-                                <ShieldAlert className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Sor PDRRMO</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">911</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <ShieldAlert className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Bulan MDRRMO</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0961-823-4132</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <FireExtinguisher className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Bumbero (BFP)</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0930-138-2814</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Shield className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Pulis (BMPS)</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0909-812-7615</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Anchor className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Coast Guard</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0998-549-5598</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <HeartPulse className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Bulan RHU</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0998-489-9334</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Zap className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">SORECO 1</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0918-636-3778</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Droplets className="h-6 w-6 text-primary shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Water District</h4>
-                                    <p className="font-mono text-lg font-bold tracking-wider">0918-445-9334</p>
-                                </div>
-                            </div>
+                            {hotlineNumbers.map((hotline, index) => {
+                                const Icon = hotline.icon;
+                                return (
+                                    <div key={index} className="flex items-center gap-4">
+                                        <Icon className="h-6 w-6 text-primary shrink-0" />
+                                        <div>
+                                            <h4 className="font-semibold">{hotline.name}</h4>
+                                            <p className="font-mono text-lg font-bold tracking-wider">{hotline.number}</p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                   </DialogContent>
@@ -171,7 +138,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-12 border-t border-gray-700 pt-8 text-center text-gray-500">
-          <p className="mb-4 text-xs whitespace-nowrap">All requests are handled by verified government employees. Your data is protected and processed securely.</p>
+          <p className="mb-4 text-xs">All requests are handled by verified government employees. Your data is protected and processed securely.</p>
           <p className="text-xs">&copy; 2026 Lingap - Bulan Government Services. All rights reserved.</p>
           <Link
             href="/admin-login"
