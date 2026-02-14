@@ -25,12 +25,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Mail, ArrowUpDown, Loader2, Calendar as CalendarIcon } from 'lucide-react';
+import { Search, Plus, Mail, ArrowUpDown, Loader2 } from 'lucide-react';
 import { governmentOffices } from '@/lib/offices';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { format } from 'date-fns';
 import { pickupScheduler } from '@/services/pickup-scheduler.service';
 
 // Data types
@@ -310,8 +307,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
     const [referenceNumber, setReferenceNumber] = useState('');
     const [office, setOffice] = useState('');
     const [service, setService] = useState('');
-    const [pickupDate, setPickupDate] = useState<Date | undefined>();
-    const [pickupTime, setPickupTime] = useState('');
+    const [pickupSlot, setPickupSlot] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     const availableServices = useMemo(() => {
@@ -337,10 +333,8 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                 emailSent: false,
             };
 
-            if (pickupDate) {
-                const timePart = pickupTime || "any time";
-                const slotString = `${format(pickupDate, 'MMMM d, yyyy')} at ${timePart}`;
-                newDoc.pickupSlot = slotString;
+            if (pickupSlot) {
+                newDoc.pickupSlot = pickupSlot;
             }
 
             await addDoc(collection(firestore, 'documents'), newDoc);
@@ -352,8 +346,7 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
             setReferenceNumber('');
             setOffice('');
             setService('');
-            setPickupDate(undefined);
-            setPickupTime('');
+            setPickupSlot('');
             onOpenChange(false);
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Save Failed', description: error.message });
@@ -414,38 +407,13 @@ function AddNewDocDialog({ isOpen, onOpenChange }: {isOpen: boolean, onOpenChang
                         </div>
                     )}
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="pickup-date" className="text-right">Pickup Date</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant={"outline"}
-                                    className={cn(
-                                        "col-span-3 justify-start text-left font-normal",
-                                        !pickupDate && "text-muted-foreground"
-                                    )}
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {pickupDate ? format(pickupDate, "PPP") : <span>Pick a date (Optional)</span>}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                                <Calendar
-                                    mode="single"
-                                    selected={pickupDate}
-                                    onSelect={setPickupDate}
-                                    initialFocus
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="pickup-time" className="text-right">Pickup Time</Label>
+                        <Label htmlFor="pickup-slot" className="text-right">Pickup Slot</Label>
                         <Input 
-                            id="pickup-time" 
-                            value={pickupTime} 
-                            onChange={e => setPickupTime(e.target.value)} 
+                            id="pickup-slot" 
+                            value={pickupSlot} 
+                            onChange={e => setPickupSlot(e.target.value)} 
                             className="col-span-3"
-                            placeholder="e.g., 10:30 AM (Optional)"
+                            placeholder="e.g., Feb 17, 2026 at 10:30 AM (Optional)"
                         />
                     </div>
                 </div>
