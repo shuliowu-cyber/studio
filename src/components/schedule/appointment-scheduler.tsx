@@ -27,6 +27,7 @@ type OfficeSettingsData = {
     dailyQuota: number;
     slotInterval: number;
     blackoutDates: string[]; // YYYY-MM-DD
+    blackoutSlots?: string[]; // yyyy-MM-dd hh:mm a
 };
 
 
@@ -100,7 +101,7 @@ export function AppointmentScheduler() {
             setSettings(docSnap.data() as OfficeSettingsData);
         } else {
             // Provide default settings if none are configured in the admin panel
-            setSettings({ dailyQuota: 20, slotInterval: 30, blackoutDates: [] });
+            setSettings({ dailyQuota: 20, slotInterval: 30, blackoutDates: [], blackoutSlots: [] });
             console.warn(`No appointment settings found for ${selectedOfficeObj.name}. Using defaults.`);
         }
         setIsLoadingSettings(false);
@@ -250,8 +251,12 @@ export function AppointmentScheduler() {
         const allDaySlots = generateTimeSlots(selectedOfficeObj.workingHours, settings.slotInterval, selectedDate);
         
         const bookedSlots = appointmentsOnDate.map(app => app.slot);
+        const blackedOutSlots = settings.blackoutSlots || [];
 
-        return allDaySlots.filter(slot => !bookedSlots.includes(format(slot, "yyyy-MM-dd hh:mm a")));
+        return allDaySlots.filter(slot => {
+            const slotStr = format(slot, "yyyy-MM-dd hh:mm a");
+            return !bookedSlots.includes(slotStr) && !blackedOutSlots.includes(slotStr);
+        });
 
     }, [settings, selectedOfficeObj, selectedDate, appointmentsOnDate]);
 

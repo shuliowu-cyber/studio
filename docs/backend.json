@@ -354,6 +354,13 @@
             "type": "string",
             "format": "date"
           }
+        },
+        "blackoutSlots": {
+          "type": "array",
+          "description": "A list of specific time slots that are unavailable for booking. Format: 'YYYY-MM-DD hh:mm a'.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

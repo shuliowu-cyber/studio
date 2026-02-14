@@ -22,6 +22,7 @@ type OfficeSettingsData = {
     dailyQuota: number;
     slotInterval: number;
     blackoutDates: string[]; // Dates stored in "yyyy-MM-dd" format
+    blackoutSlots?: string[]; // Slots stored in "yyyy-MM-dd hh:mm a"
 };
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -147,14 +148,16 @@ function TimeSlotsPreviewDialog({
     settings,
     isOpen,
     onClose,
-    onToggleBlackout
+    onToggleDayBlackout,
+    onToggleSlot
 }: {
     office: Office;
     date: Date;
     settings: OfficeSettingsData;
     isOpen: boolean;
     onClose: () => void;
-    onToggleBlackout: () => void;
+    onToggleDayBlackout: () => void;
+    onToggleSlot: (slotStr: string) => void;
 }) {
     const slots = useMemo(() => {
         if (!office || !settings) return [];
@@ -170,7 +173,7 @@ function TimeSlotsPreviewDialog({
                 <DialogHeader>
                     <DialogTitle>Availability for {format(date, 'MMMM d, yyyy')}</DialogTitle>
                     <DialogDescription>
-                        Showing all potential slots based on office hours. This does not reflect live bookings.
+                        Showing all potential slots based on office hours. Click a slot to toggle its availability.
                     </DialogDescription>
                 </DialogHeader>
                 
@@ -182,11 +185,20 @@ function TimeSlotsPreviewDialog({
                 ) : (
                     <ScrollArea className="h-64 border rounded-md p-4">
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                            {slots.map(slot => (
-                                <div key={slot.toISOString()} className="bg-background text-center border p-2 rounded-md text-sm">
-                                    {format(slot, 'hh:mm a')}
-                                </div>
-                            ))}
+                            {slots.map(slot => {
+                                const slotStr = format(slot, "yyyy-MM-dd hh:mm a");
+                                const isSlotBlackout = settings.blackoutSlots?.includes(slotStr);
+                                return (
+                                     <Button
+                                        key={slot.toISOString()}
+                                        variant={isSlotBlackout ? 'destructive' : 'outline'}
+                                        onClick={() => onToggleSlot(slotStr)}
+                                        className={cn('text-xs h-auto py-2', { 'line-through opacity-70': isSlotBlackout })}
+                                    >
+                                        {format(slot, 'hh:mm a')}
+                                    </Button>
+                                );
+                            })}
                         </div>
                          {slots.length === 0 && <p className="text-center text-muted-foreground">No slots generated for this day.</p>}
                     </ScrollArea>
@@ -196,7 +208,7 @@ function TimeSlotsPreviewDialog({
                     <Button variant="outline" onClick={onClose}>Close</Button>
                     <Button
                         variant={isBlackout ? "default" : "destructive"}
-                        onClick={onToggleBlackout}
+                        onClick={onToggleDayBlackout}
                     >
                         {isBlackout ? "Make Day Available" : "Blackout Entire Day"}
                     </Button>
@@ -218,6 +230,7 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
     const [dailyQuota, setDailyQuota] = useState(20);
     const [slotInterval, setSlotInterval] = useState(30);
     const [blackoutDates, setBlackoutDates] = useState<string[]>([]);
+    const [blackoutSlots, setBlackoutSlots] = useState<string[]>([]);
     const [isSaving, setIsSaving] = useState(false);
     const [viewingDate, setViewingDate] = useState<Date | null>(null);
 
@@ -229,6 +242,7 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
             setDailyQuota(initialSettings.dailyQuota || 20);
             setSlotInterval(initialSettings.slotInterval || 30);
             setBlackoutDates(initialSettings.blackoutDates || []);
+            setBlackoutSlots(initialSettings.blackoutSlots || []);
         }
     }, [initialSettings]);
 
@@ -246,7 +260,8 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
             officeId: office.id,
             dailyQuota: Number(dailyQuota),
             slotInterval: Number(slotInterval),
-            blackoutDates: blackoutDates, // Already in 'yyyy-MM-dd' format
+            blackoutDates: blackoutDates,
+            blackoutSlots: blackoutSlots,
         };
 
         try {
@@ -272,9 +287,10 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
      */
     const handleClearBlackouts = () => {
         setBlackoutDates([]);
+        setBlackoutSlots([]);
         toast({
             title: "Blackouts Cleared",
-            description: "All blackout dates for this office have been cleared. Click 'Save Settings' to apply.",
+            description: "All blackout dates and slots for this office have been cleared. Click 'Save Settings' to apply.",
         });
     }
 
@@ -283,6 +299,14 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
             prev.includes(dateStr)
                 ? prev.filter(d => d !== dateStr)
                 : [...prev, dateStr].sort()
+        );
+    };
+
+    const toggleBlackoutSlot = (slotStr: string) => {
+        setBlackoutSlots(prev =>
+            prev.includes(slotStr)
+                ? prev.filter(s => s !== slotStr)
+                : [...prev, slotStr].sort()
         );
     };
 
@@ -352,13 +376,14 @@ function OfficeSettingManager({ office, initialSettings }: { office: Office, ini
                  <TimeSlotsPreviewDialog
                     office={office}
                     date={viewingDate}
-                    settings={{ dailyQuota, slotInterval, blackoutDates }}
+                    settings={{ dailyQuota, slotInterval, blackoutDates, blackoutSlots }}
                     isOpen={!!viewingDate}
                     onClose={handleCloseDialog}
-                    onToggleBlackout={() => {
+                    onToggleDayBlackout={() => {
                         toggleBlackoutDate(format(viewingDate, 'yyyy-MM-dd'));
                         handleCloseDialog();
                     }}
+                    onToggleSlot={toggleBlackoutSlot}
                 />
             )}
          </>
