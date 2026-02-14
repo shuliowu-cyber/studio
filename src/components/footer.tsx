@@ -67,7 +67,7 @@ export default function Footer() {
                     <DialogHeader>
                       <DialogTitle className="text-2xl font-bold font-headline text-center">Emergency Hotlines</DialogTitle>
                       <DialogDescription className="text-center">
-                        For immediate assistance in Bulan. These numbers are for display only.
+                        Immediate assistance available 24/7 for emergencies in Bulan.
                       </DialogDescription>
                     </DialogHeader>
                     <div className="pt-4 space-y-6">
