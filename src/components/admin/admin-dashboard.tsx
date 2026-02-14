@@ -4,13 +4,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppointmentManager } from "./appointment-manager";
 import { DocumentManager } from "./document-manager";
 import { OfficeSettings } from "./office-settings";
-import { CalendarCheck, FileCog, Settings } from "lucide-react";
+import { CalendarCheck, FileCog, Settings, History } from "lucide-react";
+import { DocumentTracker } from "./document-tracker";
 
 export function AdminDashboard() {
     return (
         <div className="mt-6">
             <Tabs defaultValue="appointments" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 h-12">
+                <TabsList className="grid w-full grid-cols-4 h-12">
                     <TabsTrigger value="appointments" className="text-sm">
                         <CalendarCheck className="mr-2 h-5 w-5" />
                         Appointments
@@ -19,19 +20,26 @@ export function AdminDashboard() {
                         <Settings className="mr-2 h-5 w-5" />
                         Settings
                     </TabsTrigger>
+                     <TabsTrigger value="document-tracking" className="text-sm">
+                        <History className="mr-2 h-5 w-5" />
+                        Document Tracking
+                    </TabsTrigger>
                     <TabsTrigger value="documents" className="text-sm">
                         <FileCog className="mr-2 h-5 w-5" />
-                        Document Tracking
+                        Document Management
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="appointments" className="mt-6">
                     <AppointmentManager />
                 </TabsContent>
-                <TabsContent value="documents" className="mt-6">
-                    <DocumentManager />
-                </TabsContent>
                 <TabsContent value="settings" className="mt-6">
                     <OfficeSettings />
+                </TabsContent>
+                <TabsContent value="document-tracking" className="mt-6">
+                    <DocumentTracker />
+                </TabsContent>
+                <TabsContent value="documents" className="mt-6">
+                    <DocumentManager />
                 </TabsContent>
             </Tabs>
         </div>
