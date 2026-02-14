@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, FireExtinguisher, HeartPulse, PhoneCall, Shield, ShieldAlert } from "lucide-react";
+import { ArrowRight, FireExtinguisher, HeartPulse, Shield, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
 export default function Home() {
@@ -53,6 +53,65 @@ export default function Home() {
               </div>
             </div>
           </div>
+      </section>
+      <section className="w-full py-16 md:py-24 bg-background text-foreground" id="hotlines">
+        <div className="container mx-auto px-4 md:px-6">
+          <div className="flex flex-col items-center space-y-6 text-center">
+            <h2 className="text-4xl font-bold tracking-tighter sm:text-4xl md:text-5xl font-headline">
+              Emergency Hotlines
+            </h2>
+            <p className="max-w-2xl text-muted-foreground md:text-lg">
+              Immediate assistance available 24/7 for emergencies in Bulan.
+            </p>
+          </div>
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 max-w-5xl mx-auto">
+            <Card>
+              <CardHeader className="items-center">
+                <HeartPulse className="h-10 w-10 text-primary" />
+                <CardTitle>Emergency Medical</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-2xl font-bold tracking-tight">(056) 211-1111</p>
+                <p className="text-sm text-muted-foreground mt-1">Ambulance and medical emergencies</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="items-center">
+                <FireExtinguisher className="h-10 w-10 text-primary" />
+                <CardTitle>Fire Department</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-2xl font-bold tracking-tight">(056) 211-2222</p>
+                <p className="text-sm text-muted-foreground mt-1">Fire emergencies and rescue operations</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="items-center">
+                <Shield className="h-10 w-10 text-primary" />
+                <CardTitle>Police Station</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-2xl font-bold tracking-tight">(056) 211-3333</p>
+                <p className="text-sm text-muted-foreground mt-1">Police assistance and crime reporting</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="items-center">
+                <ShieldAlert className="h-10 w-10 text-primary" />
+                <CardTitle>MDRRMO</CardTitle>
+              </CardHeader>
+              <CardContent className="text-center">
+                <p className="text-2xl font-bold tracking-tight">(056) 211-4444</p>
+                <p className="text-sm text-muted-foreground mt-1">Disaster response and management</p>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="mt-12 text-center">
+            <p className="text-lg font-semibold">
+              For nationwide emergencies, call: <a href="tel:911" className="text-primary font-bold hover:underline">911</a>
+            </p>
+          </div>
+        </div>
       </section>
     </div>
   );
