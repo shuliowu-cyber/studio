@@ -20,13 +20,13 @@ export function AdminDashboard() {
                         <FileText className="mr-2 h-6 w-6" />
                         Document Management
                     </TabsTrigger>
+                    <TabsTrigger value="document-tracking" className="text-sm">
+                        <History className="mr-2 h-6 w-6" />
+                        Document Tracking
+                    </TabsTrigger>
                     <TabsTrigger value="settings" className="text-sm">
                         <Settings className="mr-2 h-6 w-6" />
                         Settings
-                    </TabsTrigger>
-                     <TabsTrigger value="document-tracking" className="text-sm">
-                        <History className="mr-2 h-6 w-6" />
-                        Document Tracking
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="appointments" className="mt-6">
@@ -35,11 +35,11 @@ export function AdminDashboard() {
                 <TabsContent value="documents" className="mt-6">
                     <DocumentManager />
                 </TabsContent>
-                <TabsContent value="settings" className="mt-6">
-                    <OfficeSettings />
-                </TabsContent>
                 <TabsContent value="document-tracking" className="mt-6">
                     <DocumentTracker />
+                </TabsContent>
+                <TabsContent value="settings" className="mt-6">
+                    <OfficeSettings />
                 </TabsContent>
             </Tabs>
         </div>
