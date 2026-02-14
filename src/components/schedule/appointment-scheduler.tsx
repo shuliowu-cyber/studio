@@ -199,9 +199,24 @@ export function AppointmentScheduler() {
   };
 
   const handleBackToHome = () => {
+    router.push('/');
+  };
+
+  const handleBookAnother = () => {
     setSubmissionId(null);
     setConfirmedAppointmentData(null);
-    router.push('/');
+    // Reset appointment-specific form data, but keep user info from localStorage
+    setFormData(prev => ({
+        ...prev,
+        office: '',
+        service: '',
+        slot: ''
+    }));
+    setSelectedOfficeObj(null);
+    setAvailableServices([]);
+    setRequirements([]);
+    setSelectedDate(undefined);
+    setStep('main');
   };
 
   const isSpam = () => {
@@ -311,18 +326,6 @@ export function AppointmentScheduler() {
       
       setLastSubmitTime(Date.now());
       setStep('confirmation');
-
-      localStorage.removeItem('fullName');
-      localStorage.removeItem('email');
-      localStorage.removeItem('contactNumber');
-      setFormData({
-        fullName: '',
-        email: '',
-        contactNumber: '',
-        office: '',
-        service: '',
-        slot: ''
-      });
       
     } catch (error) {
       console.error('Error submitting appointment:', error);
@@ -612,9 +615,9 @@ export function AppointmentScheduler() {
                   <Download size={18} className="mr-2"/>
                   Download Form
                 </Button>
-                <Button onClick={handleBackToHome} variant="outline" className="w-full transition-transform hover:scale-105 active:scale-95">
+                <Button onClick={handleBookAnother} variant="outline" className="w-full transition-transform hover:scale-105 active:scale-95">
                   <ChevronLeft size={18} className="mr-2"/>
-                  Back to Home
+                  Book Another Appointment
                 </Button>
                 <p className="text-xs text-center text-muted-foreground flex items-center justify-center">
                   <AlertCircle size={12} className="inline mr-1" />
