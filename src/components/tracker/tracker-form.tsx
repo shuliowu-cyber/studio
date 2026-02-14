@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { CheckCircle, FileClock, Loader2, Search } from "lucide-react";
 import { useFirebase } from "@/firebase";
-import { doc, getDoc, Timestamp } from "firebase/firestore";
+import { doc, getDocs, Timestamp, query, collection, where, limit } from "firebase/firestore";
 
 type Status = "idle" | "loading" | "found" | "not_found";
 
@@ -34,10 +34,15 @@ export function TrackerForm() {
         setResult(null);
 
         try {
-            const docRef = doc(firestore, "documents", refNumber.toUpperCase());
-            const docSnap = await getDoc(docRef);
+            const q = query(
+                collection(firestore, "documents"),
+                where("referenceNumber", "==", refNumber.toUpperCase()),
+                limit(1)
+            );
+            const querySnapshot = await getDocs(q);
 
-            if (docSnap.exists()) {
+            if (!querySnapshot.empty) {
+                const docSnap = querySnapshot.docs[0];
                 const data = docSnap.data();
                 const formattedData: DocumentStatus = {
                     status: data.status,

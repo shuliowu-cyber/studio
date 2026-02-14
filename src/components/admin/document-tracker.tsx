@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Loader2, Search, Send, FileClock, CheckCircle } from 'lucide-react';
 import { useFirebase } from '@/firebase';
-import { doc, getDoc, updateDoc, arrayUnion, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDocs, updateDoc, arrayUnion, serverTimestamp, Timestamp, query, collection, where, limit } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -41,17 +41,22 @@ export function DocumentTracker() {
 
     const handleSearch = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
-        if (!refNumber) return;
+        if (!refNumber || !firestore) return;
         
         setIsLoading(true);
         setDocument(null);
         setError(null);
         
         try {
-            const docRef = doc(firestore, 'documents', refNumber.toUpperCase());
-            const docSnap = await getDoc(docRef);
+            const q = query(
+                collection(firestore, 'documents'),
+                where('referenceNumber', '==', refNumber.toUpperCase()),
+                limit(1)
+            );
+            const querySnapshot = await getDocs(q);
 
-            if (docSnap.exists()) {
+            if (!querySnapshot.empty) {
+                const docSnap = querySnapshot.docs[0];
                 const data = { id: docSnap.id, ...docSnap.data() } as TrackedDocument;
                 // Sort updates descending by date
                 data.updates?.sort((a, b) => b.date.toMillis() - a.date.toMillis());
@@ -68,7 +73,7 @@ export function DocumentTracker() {
     };
 
     const handleUpdateStatus = async () => {
-        if (!newStatus || !document) return;
+        if (!newStatus || !document || !firestore) return;
         
         setIsUpdating(true);
         try {
